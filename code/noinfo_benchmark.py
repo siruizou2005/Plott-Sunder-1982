@@ -238,7 +238,7 @@ def write_tables(bench: pd.DataFrame, variants: pd.DataFrame, trade_level: pd.Da
 
     rows = []
     for _, r in trade_level.iterrows():
-        rows.append(f"{r.market} & {r.trades} & {r.periods} & {_signed(r.difference_ols)} & "
+        rows.append(f"{int(r.market)} & {int(r.trades)} & {int(r.periods)} & {_signed(r.difference_ols)} & "
                     f"{_p3(r.p_cluster)} & {_p3(r.p_wild_cluster)} & "
                     f"{_signed(r.difference_random_effects)} & {_p3(r.p_random_effects)}" + r" \\")
     _longtable("appendix_noinfo_trade_level.tex", "rrrrrrrr",
