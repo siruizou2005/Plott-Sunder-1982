@@ -230,7 +230,7 @@ def write_tables(bench: pd.DataFrame, variants: pd.DataFrame, trade_level: pd.Da
         rows.append(f"{r.market} & {r.version} & {r.noinfo_periods} & {r.noinfo_price:.1f} & "
                     f"{r.downward_price:.1f} & {_signed(r.difference)} & {_p3(r.p_welch)} & "
                     f"{_p3(r.p_ranksum)}" + r" \\")
-    _longtable("appendix_noinfo_variants.tex", r"rp{3.6cm}lrrrrr",
+    _longtable("appendix_noinfo_variants.tex", r"rp{3.3cm}lrrrrr",
                r"No-information and insider-selling prices under alternative definitions",
                "tab:app-noinfo-variants",
                r"Market & Version & Periods & $\bar p_0$ & Insider-selling & Difference & Welch $p$ & Rank-sum $p$ \\",

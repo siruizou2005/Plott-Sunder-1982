@@ -64,6 +64,8 @@ RNG = np.random.default_rng(20260907)
 # informed value P_RE lies below the prior value mu (every insider would sell at mu),
 # insider-buying when it lies above.  Engine records and CSVs keep the side names seller and buyer.
 PERIOD_TYPE = {"seller": "Insider-selling", "buyer": "Insider-buying"}
+# Two-line header for the difference column, so the long tables fit the text width.
+DIFF_HEADER = r"\shortstack[r]{Insider-selling\\minus insider-buying}"
 UP_COLOR, DOWN_COLOR = "#4C72B0", "#C44E52"
 
 
@@ -966,7 +968,7 @@ def appendix_latex_tables(a: dict[str, pd.DataFrame]) -> None:
                     r"Market 1: clue-conditional benchmarks in the insider periods",
                     "tab:app-market1",
                     r"Period & State & Ten-draw clue & Ones & $q(X\mid c)$ & $P_{\RE}(c)$ & $P_{\PI}(c)$ & Period type & Differ? \\",
-                    m1_rows, r"\footnotesize")
+                    m1_rows, r"\footnotesize\setlength{\tabcolsep}{4.5pt}")
 
     inventory_rows = []
     for _, r in a["inventory"].iterrows():
@@ -1004,7 +1006,7 @@ def appendix_latex_tables(a: dict[str, pd.DataFrame]) -> None:
     write_longtable("appendix_symmetric_sessions.tex", r"p{3.0cm}p{2.7cm}rrr",
                     r"Mean price position by session in the design comparison",
                     "tab:app-symmetric-sessions",
-                    r"Sample & Run & Insider-buying & Insider-selling & Insider-selling minus insider-buying \\", gap_rows)
+                    r"Sample & Run & Insider-buying & Insider-selling & " + DIFF_HEADER + r" \\", gap_rows)
 
     common_rows = []
     for _, r in a["common"].sort_values(["side", "rung"]).iterrows():
@@ -1082,7 +1084,7 @@ def human_appendix_d(p0: dict) -> None:
     write_longtable("appendix_human_closeness.tex", "lrrrr",
                     r"Price position $D$ and closeness $A$ in markets 3--5",
                     "tab:app-human-closeness",
-                    r"Measure & Insider-selling & Insider-buying & Insider-selling minus insider-buying & Welch $p$ \\",
+                    r"Measure & Insider-selling & Insider-buying & " + DIFF_HEADER + r" & Welch $p$ \\",
                     body, r"\footnotesize")
 
     # D.5: distance to P_RE measured from the no-information price p0.
