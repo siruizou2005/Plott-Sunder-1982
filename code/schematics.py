@@ -100,8 +100,8 @@ def position_scale_figure() -> None:
     mu = P.VBAR[4]
     with plt.rc_context(RC):
         fig, axes = plt.subplots(2, 1, figsize=(width(0.9), 2.7), layout="constrained")
-        cases = [(axes[0], "X", "Upward period (market 4, state $X$)", 140, 445, UP_COLOR),
-                 (axes[1], "Y", "Downward period (market 4, state $Y$)", 140, 445, DOWN_COLOR)]
+        cases = [(axes[0], "X", "Insider-buying period (market 4, state $X$)", 140, 445, UP_COLOR),
+                 (axes[1], "Y", "Insider-selling period (market 4, state $Y$)", 140, 445, DOWN_COLOR)]
         for ax, state, title, lo, hi, color in cases:
             re_ = P.re_price(4, state)
             ax.set_xlim(lo, hi)

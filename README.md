@@ -70,7 +70,7 @@ The code was run with Python 3.13 and the package versions pinned in `requiremen
 |---|---|---|---|
 | Sections 2–3: design, price levels, Proposition 1; Appendix A | Tables 1–4, Figure 1, Tables A1–A4 | market parameters in `code/human/ps1982_params.py` | `code/schematics.py` (Tables 1–2), `code/human/run_all.py` (period classification, Figure 1), `code/analyze.py` (the rest) |
 | Section 4: no-information benchmark; Appendix C | Table 5, Figure 2, Tables C1–C3 | `data/human/plott_sunder_1982_prices.csv` | `code/noinfo_benchmark.py` |
-| Section 5: price paths in upward periods; Appendices B and D | Table 6, Figures 3–4, Tables B1–B2, D1–D6 | `data/human/plott_sunder_1982_prices.csv` | `code/human/run_all.py` (transcription checks, robustness checks), `code/analyze.py`, `code/schematics.py` (Figure 3) |
+| Section 5: price paths in insider-buying periods; Appendices B and D | Table 6, Figures 3–4, Tables B1–B2, D1–D6 | `data/human/plott_sunder_1982_prices.csv` | `code/human/run_all.py` (transcription checks, robustness checks), `code/analyze.py`, `code/schematics.py` (Figure 3) |
 | Section 6: LLM pretest; Appendix E | Tables 7–8, Figures 5–6, Tables E2–E8, Figure E1 | `data/llm/metrics/`, `data/llm/llm_transactions.csv`, `data/llm/prompts/` | `code/analyze.py` |
 
 Stage 1 writes to `results/human/`. Stage 2 writes CSV files to `results/analysis/`, LaTeX tables to `results/tables/`, and figures to `results/figures/`. `docs/output_map.md` gives the same map exhibit by exhibit, together with the file behind each number cited in the text.

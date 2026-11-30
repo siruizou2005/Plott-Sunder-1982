@@ -3,8 +3,8 @@
 In a no-information period nobody is informed, so RE and PI both predict the prior
 value mu.  The observed no-information price p0 (the mean, over a market's
 no-information periods, of each period's mean transaction price) shows where prices
-sit when no one can learn anything.  Section 4 sets each market's downward-period
-prices beside p0; Appendix C checks the comparison against the treatment of market 4's
+sit when no one can learn anything.  Section 4 sets each market's prices in
+insider-selling periods beside p0; Appendix C checks the comparison against the treatment of market 4's
 period 1, the timing of the no-information periods, trade-level inference, and the use
 of opening or closing rather than mean prices.
 
@@ -61,7 +61,7 @@ def period_prices() -> pd.DataFrame:
 
 
 def _compare(noinfo: pd.Series, down: pd.Series) -> tuple[float, float, float]:
-    """Downward minus no-information mean, Welch p, and rank-sum p (periods as units)."""
+    """Insider-selling minus no-information mean, Welch p, and rank-sum p (periods as units)."""
     diff = down.mean() - noinfo.mean()
     if len(noinfo) < 2 or len(down) < 2:
         return diff, np.nan, np.nan
@@ -202,7 +202,7 @@ def _signed(x: float, digits: int = 1) -> str:
 def write_tables(bench: pd.DataFrame, variants: pd.DataFrame, trade_level: pd.DataFrame,
                  pp: pd.DataFrame) -> None:
     lines = [r"\begin{tabular}{lrlrrrrrrr}", r"\toprule",
-             r" & & & \multicolumn{2}{c}{No-information} & \multicolumn{2}{c}{Downward} & & \multicolumn{2}{c}{$p$-value} \\",
+             r" & & & \multicolumn{2}{c}{No-information} & \multicolumn{2}{c}{Insider-selling} & & \multicolumn{2}{c}{$p$-value} \\",
              r"\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){9-10}",
              r"Market & $\mu$ & $P_{\RE}$ & Periods & $\bar p_0$ & Periods & Mean & Difference & Welch & Rank-sum \\",
              r"\midrule"]
@@ -231,9 +231,9 @@ def write_tables(bench: pd.DataFrame, variants: pd.DataFrame, trade_level: pd.Da
                     f"{r.downward_price:.1f} & {_signed(r.difference)} & {_p3(r.p_welch)} & "
                     f"{_p3(r.p_ranksum)}" + r" \\")
     _longtable("appendix_noinfo_variants.tex", r"rp{3.6cm}lrrrrr",
-               r"No-information and downward prices under alternative definitions",
+               r"No-information and insider-selling prices under alternative definitions",
                "tab:app-noinfo-variants",
-               r"Market & Version & Periods & $\bar p_0$ & Downward & Difference & Welch $p$ & Rank-sum $p$ \\",
+               r"Market & Version & Periods & $\bar p_0$ & Insider-selling & Difference & Welch $p$ & Rank-sum $p$ \\",
                rows, r"\scriptsize")
 
     rows = []
@@ -242,7 +242,7 @@ def write_tables(bench: pd.DataFrame, variants: pd.DataFrame, trade_level: pd.Da
                     f"{_p3(r.p_cluster)} & {_p3(r.p_wild_cluster)} & "
                     f"{_signed(r.difference_random_effects)} & {_p3(r.p_random_effects)}" + r" \\")
     _longtable("appendix_noinfo_trade_level.tex", "rrrrrrrr",
-               r"Trade-level comparison of downward and no-information prices",
+               r"Trade-level comparison of insider-selling and no-information prices",
                "tab:app-noinfo-trades",
                r" & & & \multicolumn{3}{c}{OLS} & \multicolumn{2}{c}{Random period effect} \\ \cmidrule(lr){4-6}\cmidrule(lr){7-8}"
                "\n" r"Market & Trades & Periods & Difference & Cluster $p$ & Wild $p$ & Difference & $p$ \\",
@@ -262,7 +262,7 @@ def _longtable(filename: str, spec: str, caption: str, label: str, header: str,
 
 
 def figure(pp: pd.DataFrame) -> None:
-    """Five panels: no-information and downward period means against mu and P_RE.
+    """Five panels: no-information and insider-selling period means against mu and P_RE.
 
     Printed at the full text width (Figure 2)."""
     span = 100.0
@@ -291,7 +291,7 @@ def figure(pp: pd.DataFrame) -> None:
             ax.scatter(noinfo["period"], noinfo["p_mean"], s=22, facecolors="white",
                        edgecolors=NOINFO_COLOR, lw=1.1, zorder=3, label="No-information period")
             ax.scatter(down["period"], down["p_mean"], s=22, marker="s", color=DOWN_COLOR,
-                       zorder=3, label="Downward period")
+                       zorder=3, label="Insider-selling period")
             if market == 4:
                 p1 = g[g["excluded"]].iloc[0]
                 top = center + span / 2
@@ -309,7 +309,7 @@ def figure(pp: pd.DataFrame) -> None:
         handles, labels = axes.flat[0].get_legend_handles_labels()
         handles += [plt.Line2D([], [], color="black", ls=":", lw=1.0),
                     plt.Line2D([], [], color=DOWN_COLOR, ls="--", lw=1.0)]
-        labels += [r"Prior value $\mu$", "Informed value $P_{\\mathrm{RE}}$\n(downward state)"]
+        labels += [r"Prior value $\mu$", "Informed value $P_{\\mathrm{RE}}$\n(insider-selling state)"]
         legend_ax.legend(handles, labels, loc="center left", frameon=False)
         fig.savefig(FIGURES / "noinfo_downward.pdf", metadata={"CreationDate": None})
         plt.close(fig)

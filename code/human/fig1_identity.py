@@ -1,5 +1,5 @@
-"""The RE and PI price predictions differ only in downward periods, so every period
-the original price test cannot use is an upward period.
+"""The RE and PI price predictions differ only in insider-selling periods, so every
+period the original price test cannot use is an insider-buying period.
 
 Paper Section 3.2 (figures/selection_identity.png).  Run by run_all.py.
 """
@@ -23,7 +23,7 @@ from ps1982_params import MARKETS
 
 
 
-# Same colors as the paper's other figures: downward periods red, upward periods blue.
+# Same colors as the paper's other figures: insider-selling periods red, insider-buying blue.
 BUY, SELL = "#4C72B0", "#C44E52"
 # Printed at 0.62 of the 430pt text block (Figure 1), so fonts are printed sizes.
 WIDTH_IN = 0.62 * 430.0 / 72.27
@@ -49,7 +49,7 @@ for side, col, xx in [("seller", SELL, 0), ("buyer", BUY, 1)]:
     ax.scatter(np.full(len(g), xx) + j, g["gap_pi"], s=20, facecolors="white", edgecolors=col, lw=1.0, zorder=2)
 ax.axhline(0, color=META_GREY, lw=0.9, ls="--")
 ax.set_xticks([0, 1])
-ax.set_xticklabels(["downward\nperiods", "upward\nperiods"])
+ax.set_xticklabels(["insider-selling\nperiods", "insider-buying\nperiods"])
 ax.set_ylabel("Predicted price minus $\\mu$ (francs)")
 ax.set_ylim(-88, 232)
 ax.set_xlim(-0.5, 1.6)

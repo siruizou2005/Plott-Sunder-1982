@@ -60,10 +60,10 @@ def to_csv(df: pd.DataFrame, path: Path) -> None:
 
 RNG = np.random.default_rng(20260907)
 
-# The paper calls a period by its direction of adjustment: downward when the informed
-# value P_RE lies below the prior value mu (every insider would sell at mu), upward
-# when it lies above.  Engine records and CSVs keep the side names seller and buyer.
-PERIOD_TYPE = {"seller": "Downward", "buyer": "Upward"}
+# The paper names an insider period by the side insiders take: insider-selling when the
+# informed value P_RE lies below the prior value mu (every insider would sell at mu),
+# insider-buying when it lies above.  Engine records and CSVs keep the side names seller and buyer.
+PERIOD_TYPE = {"seller": "Insider-selling", "buyer": "Insider-buying"}
 UP_COLOR, DOWN_COLOR = "#4C72B0", "#C44E52"
 
 
@@ -324,7 +324,7 @@ def design_table() -> pd.DataFrame:
                      (two insiders per type);
       uninformed     uninformed traders whose prior value already lets them trade at
                      P_RE in the direction of adjustment (prior value below P_RE in a
-                     downward state); none can in an upward state, since P_RE > mu.
+                     insider-selling state); none can in an insider-buying state, since P_RE > mu.
     """
     specs = market_specs()
     rows = []
@@ -810,7 +810,7 @@ def latex_tables(human: dict, design: pd.DataFrame, symmetric: pd.DataFrame,
         out = [r"\begin{tabular}{lcccccc}", r"\toprule",
                r" & \multicolumn{2}{c}{Distance $P_{\RE}-\mu$} & \multicolumn{2}{c}{Insiders buying minus selling at $\mu$} & \multicolumn{2}{c}{Uninformed trading at $P_{\RE}$ at prior value} \\",
                r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
-               r"Market & Upward & Downward & Upward & Downward & Upward & Downward \\",
+               r"Market & Insider-buying & Insider-selling & Insider-buying & Insider-selling & Insider-buying & Insider-selling \\",
                r"\midrule"]
         for _, r in rows.iterrows():
             cells = [r.up_distance, r.down_distance, r.up_net_insiders, r.down_net_insiders,
@@ -1004,7 +1004,7 @@ def appendix_latex_tables(a: dict[str, pd.DataFrame]) -> None:
     write_longtable("appendix_symmetric_sessions.tex", r"p{3.0cm}p{2.7cm}rrr",
                     r"Mean price position by session in the design comparison",
                     "tab:app-symmetric-sessions",
-                    r"Sample & Run & Upward & Downward & Downward minus upward \\", gap_rows)
+                    r"Sample & Run & Insider-buying & Insider-selling & Insider-selling minus insider-buying \\", gap_rows)
 
     common_rows = []
     for _, r in a["common"].sort_values(["side", "rung"]).iterrows():
@@ -1082,7 +1082,7 @@ def human_appendix_d(p0: dict) -> None:
     write_longtable("appendix_human_closeness.tex", "lrrrr",
                     r"Price position $D$ and closeness $A$ in markets 3--5",
                     "tab:app-human-closeness",
-                    r"Measure & Downward & Upward & Downward minus upward & Welch $p$ \\",
+                    r"Measure & Insider-selling & Insider-buying & Insider-selling minus insider-buying & Welch $p$ \\",
                     body, r"\footnotesize")
 
     # D.5: distance to P_RE measured from the no-information price p0.
@@ -1151,7 +1151,7 @@ def selection_tables() -> None:
              r"\begin{tabular}{lrrrrr}", r"\toprule",
              r" & & & & \multicolumn{2}{c}{Insider periods} \\",
              r"\cmidrule(lr){5-6}",
-             r"Market & Periods & No-information & All-informed & Downward & Upward \\",
+             r"Market & Periods & No-information & All-informed & Insider-selling & Insider-buying \\",
              r"\midrule"]
     for _, r in ledger.iterrows():
         lines.append(" & ".join([str(r["market"])] + [str(r[c]) for c in cols]) + r" \\")
