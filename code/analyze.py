@@ -692,7 +692,8 @@ def appendix_analysis(discovery: pd.DataFrame) -> dict[str, pd.DataFrame]:
                  .reset_index())
     to_csv(by_market, ANALYSIS / "human_results_by_market.csv")
 
-    specs = market_specs()
+    # Appendix A covers the five original markets only.
+    specs = {m: s for m, s in market_specs().items() if m in (1, 2, 3, 4, 5)}
     structures, dividends, benchmarks = [], [], []
     for market, spec in specs.items():
         prior_text = ", ".join(f"{s}:{p:.2f}" for s, p in zip(spec["states"], spec["prior"]))

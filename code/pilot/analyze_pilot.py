@@ -7,6 +7,8 @@ Reads data/pilot/*.csv (built by extract_pilot.py) and writes
     results/analysis/pilot_benchmark.csv  no-information prices and D measured from them
     results/analysis/pilot_variance.csv   dispersion of D and of the RE holders' share
     results/analysis/pilot_interview.csv  the numbers the text cites from the interviews (no table)
+    results/tables/pilot_dividends.tex    Experiment 1 dividends, prior values, and clue cards
+    results/tables/pilot_levels.tex       Experiment 1 price levels by state
     results/tables/pilot_years.tex        the three sessions year by year
     results/tables/pilot_measures.tex     other registered measures, means over X and Y years
     results/figures/pilot_prices.pdf      every trade of the three sessions, by year
@@ -153,6 +155,24 @@ def summaries(y: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame
             dict(measure="llm1_minus_llm2_re_share_mean", session="llm", value=dr.mean()),
             dict(measure="llm1_minus_llm2_re_share_sd", session="llm", value=dr.std(ddof=1))]
     return summary, bench, pd.DataFrame(var)
+
+
+def table_design() -> None:
+    """Experiment 1, in the format of the paper's market 4 table (Table 2)."""
+    cards = {"I": "none of 4", "II": "2 of 4", "III": "2 of 4"}
+    lines = [r"\begin{tabular}{lrrrr}", r"\toprule",
+             rf"Type & State $X$ ($\pi={PRIOR['X']:.1f}$) & State $Y$ ($\pi={PRIOR['Y']:.1f}$) & "
+             r"Prior expected value & Clue cards, years 5--13 \\", r"\midrule"]
+    for t, d in DIV.items():
+        lines.append(f"{t} & {d['X']} & {d['Y']} & {EV[t]:.0f} & {cards[t]} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    (TABLES / "pilot_dividends.tex").write_text("\n".join(lines) + "\n")
+    lines = [r"\begin{tabular}{lrr}", r"\toprule", r"State & $P_{\RE}(\theta)$ & $P_{\PI}(\theta)$ \\", r"\midrule"]
+    for state in ("X", "Y"):
+        pi, re, _, _ = theory("insider", state)
+        lines.append(f"{state} & {re} & {pi} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    (TABLES / "pilot_levels.tex").write_text("\n".join(lines) + "\n")
 
 
 def table_years(y: pd.DataFrame) -> None:
@@ -311,6 +331,7 @@ def main() -> None:
     bench.to_csv(ANALYSIS / "pilot_benchmark.csv", index=False)
     var.to_csv(ANALYSIS / "pilot_variance.csv", index=False)
     interview_summary().to_csv(ANALYSIS / "pilot_interview.csv", index=False)
+    table_design()
     table_years(y)
     table_measures(summary)
     figure(y)
