@@ -1,4 +1,4 @@
-session,kind,seed,model_calls,api_failures,unparsed_replies,refused_actions
-human,human,1593910057,,,,72
-llm1,llm,20261201,5240,0,0,0
-llm2,llm,20261202,5521,0,0,1
+session,kind,seed,model_calls,turn_calls,quote_calls,trade_note_calls,year_note_calls,api_failures,unparsed_replies,refused_actions
+human,human,1593910057,,,,,,,,72
+llm1,llm,20261201,5240,504,4094,474,168,0,0,0
+llm2,llm,20261202,5521,504,4295,554,168,0,0,1

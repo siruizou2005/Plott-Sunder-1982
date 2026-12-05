@@ -27,7 +27,7 @@ The pilot experiment of 29 November 2026: one human session (`human`) and two LL
 
 | File | One row per | Columns |
 |---|---|---|
-| `sessions.csv` | session | `kind` (human or llm); `seed` (the human session's seed draws each year's insiders); `model_calls`, `api_failures`, `unparsed_replies` (LLM only); `refused_actions` (actions the server refused) |
+| `sessions.csv` | session | `kind` (human or llm); `seed` (the human session's seed draws each year's insiders); `model_calls`, and by kind `turn_calls` (turns), `quote_calls` (answers to another agent's quote), `trade_note_calls` and `year_note_calls` (notes after a trade and at the end of a year), `api_failures`, `unparsed_replies` (LLM only); `refused_actions` (actions the server refused) |
 | `periods.csv` | session-year | `state` (X or Y); `info` (`none` or `insider`); `practice`; `insiders` (seats holding a card, `;`-separated) |
 | `trades.csv` | trade | `order` within the year; `round` (LLM turn round; 0 for humans); `seconds` from the opening of the 5-minute year (humans only); `price` in francs; `buyer`, `seller` seats |
 | `year_end.csv` | session-year-seat | `type`; `card` (the state named on the card, blank if none); `certificates` held at the end of the year |

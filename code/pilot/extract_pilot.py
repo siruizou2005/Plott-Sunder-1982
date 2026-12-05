@@ -5,7 +5,7 @@ market, state sequence, and insiders. Their event logs are shipped in data/pilot
 log without the students' nicknames; see code/pilot/anonymize_raw.py). This script keeps only
 what the analysis needs, with traders identified by seat (S01-S12), and writes:
 
-    data/pilot/sessions.csv           one row per session: seed, model calls, failures, refused actions
+    data/pilot/sessions.csv           one row per session: seed, model calls by kind, failures, refused actions
     data/pilot/periods.csv            one row per session-year: state, information, insiders' seats
     data/pilot/trades.csv             one row per trade: year, order, time in the year, price, buyer, seller
     data/pilot/year_end.csv           one row per session-year-seat: type, clue card, certificates held
@@ -52,6 +52,7 @@ def main() -> None:
         events = read_log(raw, name)
         human = name == "human"
         calls = api_errors = unparsed = refused = 0
+        purposes: dict[str, int] = {}
         seed = None
         cards: dict[int, dict] = {}
         seq: dict[int, int] = {}
@@ -81,6 +82,7 @@ def main() -> None:
                                          card=cards[year].get(seat) or "", certificates=r["certs"]))
             elif t == "model_turn":
                 calls += 1
+                purposes[p.get("purpose")] = purposes.get(p.get("purpose"), 0) + 1
                 if p.get("api_error"):
                     api_errors += 1
                 elif p.get("error"):
@@ -92,11 +94,16 @@ def main() -> None:
                                 p_y=post.get("Y"), statements=n_views[(year, seat)]))
         sessions.append(dict(session=name, kind="human" if human else "llm", seed=seed,
                              model_calls="" if human else calls,
+                             turn_calls="" if human else purposes.get("turn", 0),
+                             quote_calls="" if human else purposes.get("broadcast", 0),
+                             trade_note_calls="" if human else purposes.get("trade_feedback", 0),
+                             year_note_calls="" if human else purposes.get("period_end", 0),
                              api_failures="" if human else api_errors,
                              unparsed_replies="" if human else unparsed,
                              refused_actions=refused))
 
-    write("sessions.csv", ["session", "kind", "seed", "model_calls", "api_failures",
+    write("sessions.csv", ["session", "kind", "seed", "model_calls", "turn_calls", "quote_calls",
+                           "trade_note_calls", "year_note_calls", "api_failures",
                            "unparsed_replies", "refused_actions"], sessions)
     write("periods.csv", ["session", "year", "state", "info", "practice", "insiders"], periods)
     write("trades.csv", ["session", "year", "order", "round", "seconds", "price", "buyer", "seller"],
