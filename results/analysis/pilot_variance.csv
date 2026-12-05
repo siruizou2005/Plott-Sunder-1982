@@ -1,0 +1,8 @@
+measure,session,value
+sd_D_insider_years,human,0.27023170356401766
+sd_D_insider_years,llm1,0.1930690599043801
+sd_D_insider_years,llm2,0.27849246168483227
+llm1_minus_llm2_D_mean,llm,-0.02083333333333333
+llm1_minus_llm2_D_sd,llm,0.1935861202088104
+llm1_minus_llm2_re_share_mean,llm,-0.06944444444444445
+llm1_minus_llm2_re_share_sd,llm,0.06588078458684123

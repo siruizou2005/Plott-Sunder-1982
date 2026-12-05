@@ -62,6 +62,18 @@ Programs:
 
 The rendered treatment prompts quoted in Appendix E.1 are in `data/llm/prompts/`.
 
+## Experiment 1 pilot
+
+These exhibits will replace the LLM pretest in the next manuscript version; labels are assigned when that section is written.
+
+| Exhibit | Output file | Program | Numbers behind it |
+|---|---|---|---|
+| The three sessions year by year (median price, $D$, RE holders' certificates) | `results/tables/pilot_years.tex` | Stage 3 (`code/pilot/analyze_pilot.py`) | `results/analysis/pilot_years.csv` |
+| Other registered measures, means over X and Y years | `results/tables/pilot_measures.tex` | Stage 3 | `results/analysis/pilot_summary.csv` |
+| Every trade of the three sessions, by year | `results/figures/pilot_prices.pdf` | Stage 3 | `data/pilot/trades.csv` |
+| No-information prices and $D$ measured from them (not registered) | none | Stage 3 | `results/analysis/pilot_benchmark.csv` |
+| Dispersion of $D$ and of the RE holders' share, for the main study's power analysis | none | Stage 3 | `results/analysis/pilot_variance.csv` |
+
 ## Numbers cited in the text
 
 | Where | Statement | File and field |

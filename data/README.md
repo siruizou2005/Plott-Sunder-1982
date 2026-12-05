@@ -77,3 +77,17 @@ Rendered system prompts received by a Type I trader in market A at each step of 
 The 51 raw JSONL event logs (3.6 GB), which are not included in this repository. They contain every prompt, model response, stated reasoning, belief report, quote, and trade. Part of this material can be browsed at <https://plott-demo.siruizou.com/>. The complete logs are available from the author on request (<siruizou2005@gmail.com>).
 
 `file` is the log's path relative to the simulation repository root, followed by its size in `bytes` and its `sha256` hash.
+
+## `pilot/`
+
+The Experiment 1 pilot of 29 November 2026: one human session (`human`) and two LLM sessions (`llm1`, seed 20261201; `llm2`, seed 20261202). Built by `code/pilot/extract_pilot.py` from the raw logs, which are not shipped. Traders are identified by seat, `S01`–`S04` Type I, `S05`–`S08` Type II, `S09`–`S12` Type III; in every year seat *i* has the same type and clue card in all three sessions. Years run from 1 to 14; year 1 is an unpaid practice year.
+
+| File | One row per | Columns |
+|---|---|---|
+| `sessions.csv` | session | `kind` (human or llm); `seed` (the human session's seed draws each year's insiders); `model_calls`, `api_failures`, `unparsed_replies` (LLM only); `refused_actions` (actions the server refused) |
+| `periods.csv` | session-year | `state` (X or Y); `info` (`none` or `insider`); `practice`; `insiders` (seats holding a card, `;`-separated) |
+| `trades.csv` | trade | `order` within the year; `round` (LLM turn round; 0 for humans); `seconds` from the opening of the 5-minute year (humans only); `price` in francs; `buyer`, `seller` seats |
+| `year_end.csv` | session-year-seat | `type`; `card` (the state named on the card, blank if none); `certificates` held at the end of the year |
+| `beliefs.csv` | session-year-seat | `p_x`, `p_y`: the last stated probability of each state in the year (humans: the yearly forecast, made after trading and before the state is announced; LLM agents: the posterior stated on their last turn); `statements` |
+| `raw_log_manifest.csv` | raw log | `file`, `member` (inside the zip archive of the human logs), `bytes`, `sha256` |
+

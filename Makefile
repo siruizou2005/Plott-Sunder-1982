@@ -1,14 +1,16 @@
-.PHONY: all human analysis transactions clean
+.PHONY: all human analysis pilot pilot-data transactions clean
 
 PYTHON ?= python3
 # Directory holding the raw JSONL logs of the simulation runs (only for `make transactions`).
 RUNS ?= ../Plott-Sunder-1982-LLM/runs
+# Directory holding the raw logs of the Experiment 1 pilot (only for `make pilot-data`).
+PILOT_RAW ?= ../analysis/data/raw/exp1_pilot_20261129
 
 export MPLBACKEND := Agg
 export OPENBLAS_NUM_THREADS := 1
 export VECLIB_MAXIMUM_THREADS := 1
 
-all: human analysis
+all: human analysis pilot
 
 # Stage 1: Appendix B transcription -> human period data, Table 1 ledger, Figure 1.
 human:
@@ -17,6 +19,14 @@ human:
 # Stage 2: every table and figure in the paper, plus CSV summaries.
 analysis: human
 	$(PYTHON) code/analyze.py
+
+# Stage 3: the Experiment 1 pilot (one human and two LLM sessions): tables, figure, CSV summaries.
+pilot:
+	$(PYTHON) code/pilot/analyze_pilot.py
+
+# Optional: rebuild data/pilot/ from the raw pilot logs, which are not shipped.
+pilot-data:
+	$(PYTHON) code/pilot/extract_pilot.py --raw $(PILOT_RAW)
 
 # Optional stage 0: rebuild data/llm/llm_transactions.csv from the raw JSONL logs.
 transactions:

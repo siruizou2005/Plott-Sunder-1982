@@ -4,10 +4,11 @@ Data and code for
 
 > Sirui Zou. "Do Prices Reveal What Insiders Know? A Reexamination of Plott and Sunder (1982)." Working paper, October 2026.
 
-The package reproduces every table and figure in the paper, from two inputs:
+The package reproduces every table and figure in the paper, from three inputs:
 
 1. **Human data.** A row-by-row transcription of every transaction in the Plott and Sunder (1982) experimental asset markets: 987 trades in 61 periods across five markets.
 2. **LLM data.** Per-session outputs of the 51 large-language-model trading sessions used in the paper, recorded by the simulation engine [`Plott-Sunder-1982-LLM`](https://github.com/siruizou2005/Plott-Sunder-1982-LLM) at commit [`4e8466a`](https://github.com/siruizou2005/Plott-Sunder-1982-LLM/commit/4e8466a463119f8d327b135ea9f44e12fc5cb2c4).
+3. **Pilot data.** Trades, year-end holdings, and stated beliefs from the Experiment 1 pilot of 29 November 2026: one session with 12 human traders and two paired sessions with 12 LLM agents each, de-identified to seat numbers (see [Experiment 1 pilot](#experiment-1-pilot)).
 
 No API access, model calls, or raw conversation logs are needed to reproduce the results. The full run takes under a minute on a laptop.
 
@@ -18,12 +19,13 @@ pip install -r requirements.txt
 make all
 ```
 
-`make all` runs two stages:
+`make all` runs three stages:
 
 | Stage | Command | Reads | Writes |
 |---|---|---|---|
 | 1. Human data | `python3 code/human/run_all.py` | `data/human/plott_sunder_1982_prices.csv` | `results/human/*.csv`, `results/figures/selection_identity.png` |
 | 2. Analysis | `python3 code/analyze.py` (calls `code/schematics.py` and `code/noinfo_benchmark.py`) | `data/`, `results/human/` | `results/analysis/*.csv`, `results/tables/*.tex`, `results/figures/*` |
+| 3. Pilot | `python3 code/pilot/analyze_pilot.py` | `data/pilot/` | `results/analysis/pilot_*.csv`, `results/tables/pilot_*.tex`, `results/figures/pilot_prices.pdf` |
 
 An optional stage rebuilds the compact LLM transaction file from the raw simulation logs (see [Raw simulation logs](#raw-simulation-logs)):
 
@@ -40,6 +42,7 @@ The code was run with Python 3.13 and the package versions pinned in `requiremen
 ├── data/                                   inputs (see data/README.md for the codebook)
 │   ├── human/
 │   │   └── plott_sunder_1982_prices.csv    987 transcribed transactions, 5 markets, 61 periods
+│   ├── pilot/                              Experiment 1 pilot: one human and two LLM sessions, by seat
 │   └── llm/
 │       ├── metrics/<group>/<run_id>/       per-session metrics.json and meta.json (51 sessions)
 │       ├── llm_transactions.csv            6,808 public trades in the insider periods used
@@ -48,6 +51,7 @@ The code was run with Python 3.13 and the package versions pinned in `requiremen
 ├── code/
 │   ├── human/                              stage 1: human period data, period classification, Figure 1
 │   ├── analyze.py                          stage 2: every other table and figure
+│   ├── pilot/                              stage 3: Experiment 1 pilot; extract_pilot.py rebuilds data/pilot/
 │   ├── schematics.py                       stage 2: design exhibits (Tables 1-2, Figure 3)
 │   ├── noinfo_benchmark.py                 stage 2: no-information benchmark (Section 4, Appendix C)
 │   └── extract_llm_transactions.py         optional: raw JSONL logs -> llm_transactions.csv
@@ -71,6 +75,7 @@ The code was run with Python 3.13 and the package versions pinned in `requiremen
 | Sections 2–3: design, price levels, Proposition 1; Appendix A | Tables 1–4, Figure 1, Tables A1–A4 | market parameters in `code/human/ps1982_params.py` | `code/schematics.py` (Tables 1–2), `code/human/run_all.py` (period classification, Figure 1), `code/analyze.py` (the rest) |
 | Section 4: no-information benchmark; Appendix C | Table 5, Figure 2, Tables C1–C3 | `data/human/plott_sunder_1982_prices.csv` | `code/noinfo_benchmark.py` |
 | Section 5: price paths in insider-buying periods; Appendices B and D | Table 6, Figures 3–4, Tables B1–B2, D1–D6 | `data/human/plott_sunder_1982_prices.csv` | `code/human/run_all.py` (transcription checks, robustness checks), `code/analyze.py`, `code/schematics.py` (Figure 3) |
+| Experiment 1 pilot (replaces the LLM pretest in the next manuscript version) | pilot tables and figure | `data/pilot/` | `code/pilot/analyze_pilot.py` |
 | Section 6: LLM pretest; Appendix E | Tables 7–8, Figures 5–6, Tables E2–E8, Figure E1 | `data/llm/metrics/`, `data/llm/llm_transactions.csv`, `data/llm/prompts/` | `code/analyze.py` |
 
 Stage 1 writes to `results/human/`. Stage 2 writes CSV files to `results/analysis/`, LaTeX tables to `results/tables/`, and figures to `results/figures/`. `docs/output_map.md` gives the same map exhibit by exhibit, together with the file behind each number cited in the text.
@@ -109,6 +114,12 @@ As in the paper's run inventory, run IDs use the prefix `m7` for market A and `m
 
 Model outputs are not deterministic. Re-running a scenario produces a new session, not a copy of the recorded one. Reproduction therefore starts from the recorded session outputs shipped here.
 
+### Experiment 1 pilot
+
+On 29 November 2026, 12 students traded Experiment 1 for 14 years at Southwestern University of Finance and Economics (ethics approval: CCBEF Research Ethics Committee, #2026SWA06). Two sessions of 12 LLM agents (DeepSeek-V4.1-Flash, seeds 20261201 and 20261202) traded the same market, the same pre-drawn states, and in every year the same insiders, seat by seat. The sessions were preregistered at AsPredicted (#327815) before any data were collected. The registered measures are computed as registered; `results/analysis/pilot_benchmark.csv` adds one that was not registered, the price position measured from each session's own no-information price.
+
+`data/pilot/` holds only what the analysis reads, with traders identified by seat (S01–S12): trades, year-end holdings and clue cards, and each trader's last stated probability of each state in every year. The raw logs are not shipped. The human server log records the nickname each student chose, and the LLM logs hold every prompt and reply (about 150 MB). `data/pilot/raw_log_manifest.csv` gives the size and SHA-256 of each raw log, and `make pilot-data PILOT_RAW=<dir>` rebuilds `data/pilot/` from them. Interview transcripts are not included.
+
 ### Raw simulation logs
 
 Each session also wrote a JSONL event log with the complete agent record: every prompt, model response, stated reasoning, belief report, quote, and trade. The 51 logs total 3.6 GB, and several exceed GitHub's 100 MB file limit, so they are not included here.
@@ -121,6 +132,7 @@ Each session also wrote a JSONL event log with the complete agent record: every 
 ## What is not in this package
 
 - The raw JSONL agent logs (see [Raw simulation logs](#raw-simulation-logs)).
+- The raw logs of the Experiment 1 pilot and its interview transcripts (see [Experiment 1 pilot](#experiment-1-pilot)).
 - The simulation engine itself, which is versioned in its own public repository at the commit cited above.
 - The Plott and Sunder (1980, 1982) texts and page images, which remain the rights holders' property. The right panel of `results/figures/market4_periods78.pdf` reproduces part of working-paper Figure 10 for comparison. That figure is a static file with no generating script.
 
