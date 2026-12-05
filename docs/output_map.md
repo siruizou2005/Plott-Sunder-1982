@@ -73,6 +73,7 @@ These exhibits will replace the LLM pretest in the next manuscript version; labe
 | Every trade of the three sessions, by year | `results/figures/pilot_prices.pdf` | Stage 3 | `data/pilot/trades.csv` |
 | No-information prices and $D$ measured from them (not registered) | none | Stage 3 | `results/analysis/pilot_benchmark.csv` |
 | Dispersion of $D$ and of the RE holders' share, for the main study's power analysis | none | Stage 3 | `results/analysis/pilot_variance.csv` |
+| Numbers cited from the interviews: stated buying limits by card, stated probability of X in the three price scenarios | none | Stage 3 (`interview_summary`) | `results/analysis/pilot_interview.csv` |
 
 ## Numbers cited in the text
 

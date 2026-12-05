@@ -1,0 +1,10 @@
+measure,n,value,values
+type_I_blank_max_buy_highest,4,500.0,500;300;450;450
+type_I_blank_max_buy_at_or_above_RE_560,4,0.0,500;300;450;450
+type_II_X_card_max_buy_at_or_below_own_dividend_480,4,4.0,200;350;480;479
+type_II_X_card_max_buy_within_10_of_own_dividend_480,4,2.0,200;350;480;479
+type_III_X_card_max_buy_at_or_below_own_dividend_440,4,4.0,440;430;440;200
+type_III_X_card_max_buy_within_10_of_own_dividend_440,4,3.0,440;430;440;200
+scenario_V1_holds_400_median_prob_X_percent,11,66.0,60;70;65;75;80;60;60;90;60;80;66
+scenario_V2_rises_510_median_prob_X_percent,9,90.0,100;70;80;100;100;95;60;90;88
+scenario_V3_falls_265_median_prob_X_percent,6,15.0,0;0;40;10;20;30

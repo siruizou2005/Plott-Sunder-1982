@@ -6,6 +6,7 @@ Reads data/pilot/*.csv (built by extract_pilot.py) and writes
     results/analysis/pilot_summary.csv    means over insider-buying (X) and insider-selling (Y) years
     results/analysis/pilot_benchmark.csv  no-information prices and D measured from them
     results/analysis/pilot_variance.csv   dispersion of D and of the RE holders' share
+    results/analysis/pilot_interview.csv  the numbers the text cites from the interviews (no table)
     results/tables/pilot_years.tex        the three sessions year by year
     results/tables/pilot_measures.tex     other registered measures, means over X and Y years
     results/figures/pilot_prices.pdf      every trade of the three sessions, by year
@@ -17,6 +18,7 @@ price in the years without clues (years 2-4), as in Section 4 of the paper.
 """
 from __future__ import annotations
 
+import json
 import statistics as st
 import sys
 from decimal import ROUND_HALF_UP, Decimal
@@ -266,6 +268,39 @@ def figure(y: pd.DataFrame) -> None:
         plt.close(fig)
 
 
+def interview_summary() -> pd.DataFrame:
+    """Stated buying limits by card and stated probabilities of X in the three price scenarios.
+
+    Reads the structured reading of each interview (data/pilot/raw/human_interview_extract.json).
+    Type I never received a card, so its answers for an X card are hypothetical.
+    Scenarios: V1 the price holds near 400, V2 it rises to 510, V3 it falls to 265.
+    """
+    x = json.loads((DATA / "raw" / "human_interview_extract.json").read_text(encoding="utf-8"))
+    seat_type = {f"S{i:02d}": ("I" if i <= 4 else "II" if i <= 8 else "III") for i in range(1, 13)}
+    rows = []
+
+    def add(measure, values, value):
+        rows.append(dict(measure=measure, n=len(values), value=value,
+                         values=";".join(str(v) for v in values)))
+
+    def limit(seat, card):
+        q = x[seat]["data"].get("strategy", {}).get(card) or {}
+        return q.get("max_buy")
+
+    blank_I = [v for seat in sorted(x) if seat_type[seat] == "I" and (v := limit(seat, "blank")) is not None]
+    add("type_I_blank_max_buy_highest", blank_I, max(blank_I))
+    add("type_I_blank_max_buy_at_or_above_RE_560", blank_I, sum(v >= 560 for v in blank_I))
+    for t, own in (("II", 480), ("III", 440)):
+        v = [b for seat in sorted(x) if seat_type[seat] == t and (b := limit(seat, "X")) is not None]
+        add(f"type_{t}_X_card_max_buy_at_or_below_own_dividend_{own}", v, sum(b <= own for b in v))
+        add(f"type_{t}_X_card_max_buy_within_10_of_own_dividend_{own}", v, sum(own - 10 <= b <= own for b in v))
+    for k, label in (("V1", "holds_400"), ("V2", "rises_510"), ("V3", "falls_265")):
+        p = [q["prob"] for seat in sorted(x)
+             if (q := x[seat]["data"].get("vignettes", {}).get(k)) and q.get("prob") is not None]
+        add(f"scenario_{k}_{label}_median_prob_X_percent", p, st.median(p))
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     for d in (ANALYSIS, TABLES, FIGURES):
         d.mkdir(parents=True, exist_ok=True)
@@ -275,10 +310,11 @@ def main() -> None:
     summary.to_csv(ANALYSIS / "pilot_summary.csv", index=False)
     bench.to_csv(ANALYSIS / "pilot_benchmark.csv", index=False)
     var.to_csv(ANALYSIS / "pilot_variance.csv", index=False)
+    interview_summary().to_csv(ANALYSIS / "pilot_interview.csv", index=False)
     table_years(y)
     table_measures(summary)
     figure(y)
-    print("wrote pilot_years/summary/benchmark/variance.csv, pilot_years.tex, pilot_measures.tex, pilot_prices.pdf")
+    print("wrote pilot_years/summary/benchmark/variance/interview.csv, pilot_years.tex, pilot_measures.tex, pilot_prices.pdf")
 
 
 if __name__ == "__main__":
