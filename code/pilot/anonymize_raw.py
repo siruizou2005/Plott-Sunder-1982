@@ -31,7 +31,6 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
-import hashlib
 import io
 import json
 import re
@@ -46,10 +45,6 @@ LLM = {"llm1": "llm/llm_1/2026-11-29_132123.jsonl", "llm2": "llm/llm_2/2026-11-2
 PERSONAL = {"age", "gender", "grade", "major", "courses", "investing", "experiments", "comment"}
 # Patterns that would suggest a student wrote something identifying; any hit stops the script.
 SUSPECT = re.compile(r"\d{6,}|学号|电话|手机|微信|wechat|QQ|邮箱|@|我叫|我的名字|姓名", re.I)
-
-
-def sha(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 
 def gz_write(path: Path, data: bytes) -> bytes:
@@ -84,9 +79,8 @@ def main() -> None:
     for name, rel in LLM.items():
         data = (raw / rel).read_bytes()
         out = OUT / f"{name}_events.jsonl.gz"
-        gz = gz_write(out, data)
-        manifest.append(dict(file=out.name, bytes=len(gz), sha256=sha(gz), source=rel,
-                             source_sha256=sha(data), changes="none"))
+        gz_write(out, data)
+        manifest.append(dict(file=out.name, source=rel, changes="none"))
 
     z = zipfile.ZipFile(raw / HUMAN_ZIP)
 
@@ -98,9 +92,8 @@ def main() -> None:
                  for v in e["payload"].get("labels", {}).values() if v}
     events = [strip_key(e, "labels") for e in events]
     data = jsonl(events)
-    gz = gz_write(OUT / "human_events.jsonl.gz", data)
-    manifest.append(dict(file="human_events.jsonl.gz", bytes=len(gz), sha256=sha(gz),
-                         source=f"{HUMAN_ZIP}:{member}", source_sha256=sha(src),
+    gz_write(OUT / "human_events.jsonl.gz", data)
+    manifest.append(dict(file="human_events.jsonl.gz", source=f"{HUMAN_ZIP}:{member}",
                          changes="removed payload.labels (nicknames)"))
 
     # Interview: participant code -> seat, from each participant's structured reading.
@@ -131,15 +124,14 @@ def main() -> None:
         kept.append(r)
     kept.sort(key=lambda r: (r["seat"], r.get("seconds") or 0))
     data = jsonl(kept)
-    gz = gz_write(OUT / "human_interview.jsonl.gz", data)
-    manifest.append(dict(file="human_interview.jsonl.gz", bytes=len(gz), sha256=sha(gz),
-                         source=f"{HUMAN_ZIP}:{member}", source_sha256=sha(src),
+    gz_write(OUT / "human_interview.jsonl.gz", data)
+    manifest.append(dict(file="human_interview.jsonl.gz", source=f"{HUMAN_ZIP}:{member}",
                          changes=f"participant code -> seat; removed {dropped} records "
                                  "(personal items, model calls, guides) and time stamps"))
     ex = json.dumps(dict(sorted(extracts.items())), ensure_ascii=False, indent=1).encode("utf-8") + b"\n"
     (OUT / "human_interview_extract.json").write_bytes(ex)
-    manifest.append(dict(file="human_interview_extract.json", bytes=len(ex), sha256=sha(ex),
-                         source=f"{HUMAN_ZIP}:{PREFIX}interview/extract/*.json", source_sha256="",
+    manifest.append(dict(file="human_interview_extract.json",
+                         source=f"{HUMAN_ZIP}:{PREFIX}interview/extract/*.json",
                          changes="participant code -> seat; removed model attempts and time stamps"))
 
     # Checks: no nickname, participant code, or suspect pattern in anything shipped from humans.
@@ -155,12 +147,12 @@ def main() -> None:
         raise SystemExit(f"identifying text found: {len(leaks)} names/codes, suspect patterns {suspect}")
 
     with open(OUT / "MANIFEST.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["file", "bytes", "sha256", "source", "source_sha256", "changes"],
+        w = csv.DictWriter(f, fieldnames=["file", "source", "changes"],
                            lineterminator="\n")
         w.writeheader()
         w.writerows(manifest)
     for m in manifest:
-        print(f"{m['file']:32s} {m['bytes']:>10,d} bytes  {m['changes']}")
+        print(f"{m['file']:32s} {m['changes']}")
     print(f"checks passed: no nickname or participant code; no suspect pattern in {len(student)} student texts")
 
 

@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import itertools
 import json
-import hashlib
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -762,21 +761,10 @@ def appendix_analysis(discovery: pd.DataFrame) -> dict[str, pd.DataFrame]:
 
     inventory = build_run_inventory()
 
-    # A fixed-version hash list covers all shipped inputs and the analysis programs.
-    manifest_rows = []
-    paths = sorted(DATA.glob("**/*")) + sorted((ROOT / "code").glob("**/*.py"))
-    for path in paths:
-        if not path.is_file() or path.name.startswith("."):
-            continue
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        manifest_rows.append(dict(file=str(path.relative_to(ROOT)), bytes=path.stat().st_size,
-                                  sha256=digest))
-    manifest = pd.DataFrame(manifest_rows)
-    to_csv(manifest, ANALYSIS / "file_manifest_sha256.csv")
     return {"validation": validation, "main_h": main_h, "by_market": by_market,
             "robustness": robustness, "structures": structures, "dividends": dividends,
             "benchmarks": benchmarks, "market1": m1, "common": common,
-            "rounds": rounds, "inventory": inventory, "manifest": manifest}
+            "rounds": rounds, "inventory": inventory}
 
 
 def latex_tables(human: dict, design: pd.DataFrame, symmetric: pd.DataFrame,

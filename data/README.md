@@ -76,7 +76,7 @@ Rendered system prompts received by a Type I trader in market A at each step of 
 
 The 51 raw JSONL event logs (3.6 GB), which are not included in this repository. They contain every prompt, model response, stated reasoning, belief report, quote, and trade. Part of this material can be browsed at <https://plott-demo.siruizou.com/>. The complete logs are available from the author on request (<siruizou2005@gmail.com>).
 
-`file` is the log's path relative to the simulation repository root, followed by its size in `bytes` and its `sha256` hash.
+`file` is the log's path relative to the simulation repository root, followed by its size in `bytes`.
 
 ## `pilot/`
 
@@ -98,5 +98,5 @@ The Experiment 1 pilot of 29 November 2026: one human session (`human`) and two 
 | `human_events.jsonl.gz` | The human market's event log without `payload.labels` (nicknames): every quote and acceptance (`action`), trade, refused action (`violation`), yearly forecast (`agent_view`, `basis` = `forecast`), year-end results |
 | `human_interview.jsonl.gz` | The post-market interview, one record per turn: `seat`, `role` (`ai` interviewer, `card` scenario card, `me` student, `draft` unsent text at time-out), `label` (part and item), `source`, `text`, `seconds` and `elapsed` from the start of the conversation. Turns on personal items (age, gender, grade, major, courses, investing, past experiments, closing comment) are removed |
 | `human_interview_extract.json` | Each interview read into structured data after the session (strategies by card, the three price scenarios, the trade review, the number of informed traders), each item with the student's own words, keyed by seat |
-| `MANIFEST.csv` | Each file's size and SHA-256, the original it comes from and that file's SHA-256, and what was changed |
+| `MANIFEST.csv` | Each file, the original it comes from, and what was changed |
 

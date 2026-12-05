@@ -47,7 +47,7 @@ The code was run with Python 3.13 and the package versions pinned in `requiremen
 │       ├── metrics/<group>/<run_id>/       per-session metrics.json and meta.json (51 sessions)
 │       ├── llm_transactions.csv            6,808 public trades in the insider periods used
 │       ├── prompts/                        rendered system prompts for the disclosure steps
-│       └── raw_log_manifest.csv            size and SHA-256 of the 51 raw JSONL logs (not shipped)
+│       └── raw_log_manifest.csv            path and size of the 51 raw JSONL logs (not shipped)
 ├── code/
 │   ├── human/                              stage 1: human period data, period classification, Figure 1
 │   ├── analyze.py                          stage 2: every other table and figure
@@ -118,7 +118,7 @@ Model outputs are not deterministic. Re-running a scenario produces a new sessio
 
 On 29 November 2026, 12 students traded Experiment 1 for 14 years at Southwestern University of Finance and Economics (ethics approval: CCBEF Research Ethics Committee, #2026SWA06). Two sessions of 12 LLM agents (DeepSeek-V4.1-Flash, seeds 20261201 and 20261202) traded the same market, the same pre-drawn states, and in every year the same insiders, seat by seat. The sessions were preregistered at AsPredicted (#327815) before any data were collected. The registered measures are computed as registered; `results/analysis/pilot_benchmark.csv` adds one that was not registered, the price position measured from each session's own no-information price.
 
-`data/pilot/raw/` holds the three sessions' event logs and the human interviews; traders are identified by seat (S01–S12) throughout. The LLM logs are shipped unchanged, with every prompt, stated reasoning, belief, quote, and trade. The human market log is shipped without the nickname each student chose for the session; the interviews are shipped without the participant codes and without the items on age, gender, grade, major, courses, investing experience, past experiments, and the closing comment, which in a session of 12 students could identify a person. The ethics approval allows anonymous data only. `code/pilot/anonymize_raw.py` records exactly what was removed, and `data/pilot/raw/MANIFEST.csv` gives the SHA-256 of each shipped file and of the original it comes from. `data/pilot/*.csv` holds only what the analysis reads; `make pilot-data` rebuilds it from `data/pilot/raw/`.
+`data/pilot/raw/` holds the three sessions' event logs and the human interviews; traders are identified by seat (S01–S12) throughout. The LLM logs are shipped unchanged, with every prompt, stated reasoning, belief, quote, and trade. The human market log is shipped without the nickname each student chose for the session; the interviews are shipped without the participant codes and without the items on age, gender, grade, major, courses, investing experience, past experiments, and the closing comment, which in a session of 12 students could identify a person. The ethics approval allows anonymous data only. `code/pilot/anonymize_raw.py` records exactly what was removed, and `data/pilot/raw/MANIFEST.csv` lists each shipped file, the original it comes from, and what was changed. `data/pilot/*.csv` holds only what the analysis reads; `make pilot-data` rebuilds it from `data/pilot/raw/`.
 
 ### Raw simulation logs
 
@@ -127,7 +127,7 @@ Each session also wrote a JSONL event log with the complete agent record: every 
 - **Online viewer.** Part of this material can be browsed at <https://plott-demo.siruizou.com/>.
 - **Complete logs.** The full raw logs, including all agent reasoning, are available from the author on request: <siruizou2005@gmail.com>.
 
-`data/llm/raw_log_manifest.csv` lists each log's path, size, and SHA-256 hash, so any copy can be verified. The logs are needed only to rebuild `data/llm/llm_transactions.csv` or to recompute `metrics.json` with the engine. None of the reported results reads them directly.
+`data/llm/raw_log_manifest.csv` lists each log's path and size. The logs are needed only to rebuild `data/llm/llm_transactions.csv` or to recompute `metrics.json` with the engine. None of the reported results reads them directly.
 
 ## What is not in this package
 

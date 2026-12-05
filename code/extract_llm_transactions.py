@@ -6,8 +6,7 @@ and tables reproduce without several gigabytes of model prompts and responses.  
 retained row is a public trade from an insider period used by the paper.
 
 Rebuilding it requires the raw JSONL event logs of the simulation runs, which are
-available from the author on request (see data/llm/raw_log_manifest.csv for the files
-and their SHA-256 hashes):
+available from the author on request (data/llm/raw_log_manifest.csv lists them):
 
     python3 code/extract_llm_transactions.py --runs /path/to/Plott-Sunder-1982-LLM/runs
 

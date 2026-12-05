@@ -106,5 +106,4 @@ These exhibits will replace the LLM pretest in the next manuscript version; labe
 - `results/human/trades.csv`: every transcribed transaction, joined to its market, period, realized state, information condition, μ (`vbar`), RE and PI benchmarks, side, and the index D.
 - `results/human/period_table.csv`: one row per period (61 rows), with benchmarks, first, mean, and last prices, D₁, D̄, D_T, and within-period path measures.
 - `results/analysis/all_llm_discovery_periods.csv` and `all_llm_mechanisms.csv`: period-level rows from every shipped `metrics.json`, the common input to the LLM tables. The engine calls the price position D `discovery`.
-- `results/analysis/file_manifest_sha256.csv`: size and SHA-256 of every file under `data/` and `code/`, written on each run.
 - `results/analysis/analysis_summary.json`: headline counts and notes printed at the end of Stage 2.
