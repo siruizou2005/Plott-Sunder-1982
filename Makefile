@@ -1,8 +1,6 @@
-.PHONY: all human analysis pilot pilot-data pilot-raw transactions clean
+.PHONY: all human analysis pilot pilot-data pilot-raw clean
 
 PYTHON ?= python3
-# Directory holding the raw JSONL logs of the simulation runs (only for `make transactions`).
-RUNS ?= ../Plott-Sunder-1982-LLM/runs
 # The server's original pilot logs (only for `make pilot-raw`, which the author runs once).
 PILOT_RAW ?= ../analysis/data/raw/exp1_pilot_20261129
 
@@ -16,11 +14,11 @@ all: human analysis pilot
 human:
 	$(PYTHON) code/human/run_all.py
 
-# Stage 2: every table and figure in the paper, plus CSV summaries.
+# Stage 2: the tables and figures on the original experiment, plus CSV summaries.
 analysis: human
 	$(PYTHON) code/analyze.py
 
-# Stage 3: the Experiment 1 pilot (one human and two LLM sessions): tables, figure, CSV summaries.
+# Stage 3: the pilot experiment (one human and two LLM sessions): tables, figure, CSV summaries.
 pilot:
 	$(PYTHON) code/pilot/analyze_pilot.py
 
@@ -31,10 +29,6 @@ pilot-data:
 # Author only: write data/pilot/raw/ from the server's original logs (removes nicknames and personal items).
 pilot-raw:
 	$(PYTHON) code/pilot/anonymize_raw.py --raw $(PILOT_RAW)
-
-# Optional stage 0: rebuild data/llm/llm_transactions.csv from the raw JSONL logs.
-transactions:
-	$(PYTHON) code/extract_llm_transactions.py --runs $(RUNS)
 
 # Remove generated outputs. market4_periods78.pdf is a static figure and is kept.
 clean:

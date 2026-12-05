@@ -1,4 +1,4 @@
-"""Write the shipped raw logs of the Experiment 1 pilot from the server's original logs.
+"""Write the shipped raw logs of the pilot experiment from the server's original logs.
 
 Run once by the author; replicators start from data/pilot/raw/, which this script writes:
 

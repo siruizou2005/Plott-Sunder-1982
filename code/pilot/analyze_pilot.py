@@ -1,4 +1,4 @@
-"""Experiment 1 pilot: the human session and its two paired LLM-agent sessions.
+"""The pilot experiment (Section 6): the human session and its two paired LLM-agent sessions.
 
 Reads data/pilot/*.csv (built by extract_pilot.py) and writes
 
@@ -7,8 +7,8 @@ Reads data/pilot/*.csv (built by extract_pilot.py) and writes
     results/analysis/pilot_benchmark.csv  no-information prices and D measured from them
     results/analysis/pilot_variance.csv   dispersion of D and of the RE holders' share
     results/analysis/pilot_interview.csv  the numbers the text cites from the interviews (no table)
-    results/tables/pilot_dividends.tex    Experiment 1 dividends, prior values, and clue cards
-    results/tables/pilot_levels.tex       Experiment 1 price levels by state
+    results/tables/pilot_dividends.tex    the pilot's dividends, prior values, and clue cards
+    results/tables/pilot_levels.tex       the pilot's price levels by state
     results/tables/pilot_years.tex        the three sessions year by year
     results/tables/pilot_measures.tex     other registered measures, means over X and Y years
     results/figures/pilot_prices.pdf      every trade of the three sessions, by year
@@ -158,7 +158,7 @@ def summaries(y: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame
 
 
 def table_design() -> None:
-    """Experiment 1, in the format of the paper's market 4 table (Table 2)."""
+    """The pilot design, in the format of the paper's market 4 table (Table 2)."""
     cards = {"I": "none of 4", "II": "2 of 4", "III": "2 of 4"}
     lines = [r"\begin{tabular}{lrrrr}", r"\toprule",
              rf"Type & State $X$ ($\pi={PRIOR['X']:.1f}$) & State $Y$ ($\pi={PRIOR['Y']:.1f}$) & "

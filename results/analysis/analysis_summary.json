@@ -52,11 +52,6 @@
       }
     }
   },
-  "symmetric_sell_minus_buy": {
-    "Original market 4": 1.1822300000000001,
-    "Original markets 1-5 (background)": 1.0454403388278388,
-    "Symmetric markets A and B": -0.02243333333333336
-  },
   "noinfo_benchmark": {
     "p0": {
       "1": 263.656512605042,
@@ -77,15 +72,8 @@
       200.0
     ]
   },
-  "llm_metric_files": 51,
   "notes": [
     "Human transactions are transcribed from Appendix B of Caltech Social Science Working Paper 331.",
-    "The transcription contains 987 trades; the markets 3-5 insider sample contains 474 trades.",
-    "The original-market pool includes all supplied m1-m5 sessions, including one Gemini market-3 session.",
-    "The symmetric control uses prereported seeds 42, 43, and 44 for each of markets A and B (run IDs m7_* and m8_*).",
-    "Disclosure effects first pair periods, then average within each market-seed session pair.",
-    "Sign flips use session-pair means as the exchangeable units.",
-    "Figure 3 first averages period bins within sessions and bootstraps whole sessions.",
-    "Appendix E reports the completed market-4 four-, five-, and six-round checks."
+    "The transcription contains 987 trades; the markets 3-5 insider sample contains 474 trades."
   ]
 }

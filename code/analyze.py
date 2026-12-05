@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
-"""Reproduce the human, symmetric-market, and disclosure-ladder results.
+"""Reproduce the results on the original experiment (Sections 2-5 and Appendices A-D).
 
-Stage 2 of the replication package.  The script reads the shipped inputs in
-``data/`` and the stage-1 human outputs in ``results/human/`` (written by
-``code/human/run_all.py``), and writes every derived CSV, LaTeX table, figure, and the
-machine-readable summary used by the paper.
-
-The simulation engine records the constructed markets A and B under the internal
-codes 7 and 8.  Those codes survive only in run IDs (``m7_*``, ``m8_*``) and in the
-shipped engine records; every output of this script calls the markets A and B.
+Stage 2 of the replication package.  The script reads the stage-1 human outputs in
+``results/human/`` (written by ``code/human/run_all.py``) and the transcription in
+``data/human/``, and writes the derived CSVs, LaTeX tables, figures, and the
+machine-readable summary.  The pilot experiment (Section 6) is stage 3,
+``code/pilot/analyze_pilot.py``.
 """
 
 from __future__ import annotations
 
-import itertools
 import json
 from pathlib import Path
 
@@ -30,38 +26,29 @@ from printsize import RC, width
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 HUMAN = ROOT / "results" / "human"          # stage-1 outputs of code/human/run_all.py
-LLM_RUNS = DATA / "llm" / "metrics"
-LLM_TRANSACTIONS = DATA / "llm" / "llm_transactions.csv"
 ANALYSIS = ROOT / "results" / "analysis"
 TABLES = ROOT / "results" / "tables"
 FIGURES = ROOT / "results" / "figures"
 
-# Internal engine codes of markets A and B.
-MARKET_LABEL = {7: "A", 8: "B"}
-
-
 def market_label(market: object) -> str:
-    """Paper name of a market: 1-5 unchanged, engine codes 7 and 8 become A and B."""
+    """Market number as printed in the paper."""
     try:
-        code = int(market)
+        return str(int(market))
     except (TypeError, ValueError):
         return str(market)
-    return MARKET_LABEL.get(code, str(code))
 
 
 def to_csv(df: pd.DataFrame, path: Path) -> None:
-    """Write an output CSV with markets named as in the paper."""
+    """Write an output CSV with markets numbered as in the paper."""
     out = df.copy()
     if "market" in out.columns:
         out["market"] = out["market"].map(market_label)
     out.to_csv(path, index=False)
 
 
-RNG = np.random.default_rng(20260907)
-
 # The paper names an insider period by the side insiders take: insider-selling when the
 # informed value P_RE lies below the prior value mu (every insider would sell at mu),
-# insider-buying when it lies above.  Engine records and CSVs keep the side names seller and buyer.
+# insider-buying when it lies above.  The CSVs keep the side names seller and buyer.
 PERIOD_TYPE = {"seller": "Insider-selling", "buyer": "Insider-buying"}
 # Two-line header for the difference column, so the long tables fit the text width.
 DIFF_HEADER = r"\shortstack[r]{Insider-selling\\minus insider-buying}"
@@ -84,132 +71,6 @@ def latex_escape(value: object) -> str:
 def ensure_dirs() -> None:
     for path in (ANALYSIS, TABLES, FIGURES):
         path.mkdir(parents=True, exist_ok=True)
-
-
-def load_metric_rows() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return period-price rows and period-level mechanism rows."""
-    discovery_rows: list[dict] = []
-    mechanism_rows: list[dict] = []
-    for path in sorted((LLM_RUNS).glob("**/*.metrics.json")):
-        rel = path.relative_to(LLM_RUNS)
-        group = rel.parts[0]
-        run_id = path.parent.name
-        obj = json.loads(path.read_text())
-        for session_id, session in obj["sessions"].items():
-            meta = session["meta"]
-            market = int(meta["market"])
-            seed = int(meta.get("seed", -1))
-            paper = session["paper"]
-            llm = session.get("llm", {})
-
-            discovery = paper["discovery_by_informed_side"]["periods"]
-            prices = {int(r["period"]): r for r in paper.get("prices", [])}
-            for row in discovery:
-                pr = prices.get(int(row["period"]), {})
-                denominator = row["re"] - row["uninformed_level"]
-                discovery_rows.append(
-                    dict(group=group, run_id=run_id, session=session_id,
-                         market=market, seed=seed, **row,
-                         n_trades=pr.get("n_trades"),
-                         first_price=pr.get("first_price"),
-                         last_price=pr.get("last_price"),
-                         first_discovery=((pr.get("first_price") - row["uninformed_level"]) /
-                                          denominator if pr.get("first_price") is not None else np.nan),
-                         last_discovery=((pr.get("last_price") - row["uninformed_level"]) /
-                                         denominator if pr.get("last_price") is not None else np.nan),
-                         change_discovery=((pr.get("last_price") - pr.get("first_price")) /
-                                           denominator if pr.get("first_price") is not None and
-                                           pr.get("last_price") is not None else np.nan))
-                )
-
-            post = {int(r["period"]): r for r in llm.get("posterior_convergence", [])}
-            basis = {int(r["period"]): r for r in llm.get("basis_drift", [])}
-            eff = {int(k): v for k, v in paper.get("efficiency", {}).items() if v}
-            profits = {int(k): v for k, v in paper.get("insider_profit_ratio", {}).items() if v}
-            disc_by_period = {int(r["period"]): r for r in discovery}
-            for period in sorted(set(prices) | set(post) | set(eff) | set(profits)):
-                pr = prices.get(period, {})
-                po = post.get(period, {})
-                ba = basis.get(period, {})
-                counts = ba.get("counts", {})
-                uninformed_basis_n = sum(counts.get(k, 0) for k in
-                                         ("prior", "price", "others_behavior"))
-                drow = disc_by_period.get(period, {})
-                prof = profits.get(period, {})
-                erow = eff.get(period, {})
-                mechanism_rows.append(dict(
-                    group=group, run_id=run_id, session=session_id,
-                    market=market, seed=seed, period=period,
-                    state=pr.get("state"), info=pr.get("info"),
-                    side=drow.get("side"), discovery=drow.get("discovery"),
-                    n_trades=pr.get("n_trades"),
-                    true_state_belief=po.get("uninformed_mean"),
-                    price_basis_share=(counts.get("price", 0) / uninformed_basis_n
-                                       if uninformed_basis_n else np.nan),
-                    E_pct=erow.get("E_pct"), TE_pct=erow.get("TE_pct"),
-                    insider_profit=prof.get("insider_mean"),
-                    uninformed_profit=prof.get("uninformed_mean"),
-                    insider_advantage_pct=prof.get("ratio_pct"),
-                ))
-    return pd.DataFrame(discovery_rows), pd.DataFrame(mechanism_rows)
-
-
-def exact_sign_flip_p(delta: np.ndarray) -> float:
-    """Two-sided randomization p-value under sign exchangeability."""
-    delta = np.asarray(delta, dtype=float)
-    delta = delta[np.isfinite(delta)]
-    observed = abs(delta.mean())
-    n = len(delta)
-    if n == 0:
-        return np.nan
-    if n <= 20:
-        vals = []
-        for signs in itertools.product((-1.0, 1.0), repeat=n):
-            vals.append(abs(np.mean(delta * np.asarray(signs))))
-        return float(np.mean(np.asarray(vals) >= observed - 1e-12))
-    signs = RNG.choice((-1.0, 1.0), size=(200_000, n))
-    return float(np.mean(np.abs((signs * delta).mean(axis=1)) >= observed))
-
-
-def cluster_bootstrap_mean_ci(df: pd.DataFrame, value: str,
-                              cluster: str = "run_id",
-                              draws: int = 20_000) -> tuple[float, float]:
-    groups = [g[value].dropna().to_numpy() for _, g in df.groupby(cluster)]
-    if not groups:
-        return np.nan, np.nan
-    estimates = np.empty(draws)
-    for b in range(draws):
-        chosen = RNG.integers(0, len(groups), len(groups))
-        estimates[b] = np.concatenate([groups[i] for i in chosen]).mean()
-    return tuple(np.quantile(estimates, [0.025, 0.975]))
-
-
-def session_equal_path(g: pd.DataFrame, draws: int = 20_000) -> pd.DataFrame:
-    """Return session-equal path means and session-bootstrap intervals.
-
-    Transactions are first averaged within period-bin and then within session-bin.
-    Resampling whole sessions preserves the dependence among periods from the same
-    model history.  The displayed estimand gives each session equal weight.
-    """
-    period_bin = (g.groupby(["run_id", "session", "period", "bin"], observed=True)
-                    ["discovery"].mean().reset_index())
-    session_bin = (period_bin.groupby(["run_id", "session", "bin"], observed=True)
-                             ["discovery"].mean().reset_index())
-    panel = session_bin.pivot_table(index=["run_id", "session"], columns="bin",
-                                    values="discovery", aggfunc="first")
-    means = panel.mean(axis=0)
-    boot = np.empty((draws, panel.shape[1]))
-    values = panel.to_numpy(dtype=float)
-    for b in range(draws):
-        selected = RNG.integers(0, len(panel), len(panel))
-        boot[b, :] = np.nanmean(values[selected, :], axis=0)
-    return pd.DataFrame({
-        "bin": means.index.astype(int),
-        "mean": means.to_numpy(),
-        "low": np.nanquantile(boot, .025, axis=0),
-        "high": np.nanquantile(boot, .975, axis=0),
-        "sessions": panel.notna().sum(axis=0).to_numpy(),
-    })
 
 
 def human_analysis() -> dict:
@@ -329,7 +190,7 @@ def design_table() -> pd.DataFrame:
     """
     specs = market_specs()
     rows = []
-    for market in (3, 4, 5, 7, 8):
+    for market in (3, 4, 5):
         spec = specs[market]
         prior_ev = {t: sum(p * d for p, d in zip(spec["prior"], vals))
                     for t, vals in spec["div"].items()}
@@ -358,240 +219,8 @@ def design_table() -> pd.DataFrame:
     return out
 
 
-def select_samples(discovery: pd.DataFrame) -> pd.DataFrame:
-    original = discovery.query("group in ['m1','m2','m3','m4','m5']").copy()
-    market4 = discovery.query("group == 'm4'").copy()
-    symmetric = discovery[
-        discovery["run_id"].str.fullmatch(r"m[78]_ctrl_(42|43|44)")
-    ].copy()
-    original["sample"] = "Original markets 1-5 (background)"
-    market4["sample"] = "Original market 4"
-    symmetric["sample"] = "Symmetric markets A and B"
-    return pd.concat([market4, symmetric, original], ignore_index=True)
-
-
-def symmetric_analysis(discovery: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    sample = select_samples(discovery)
-    to_csv(sample, ANALYSIS / "llm_price_discovery_periods.csv")
-    rows = []
-    for (name, side), g in sample.groupby(["sample", "side"]):
-        lo, hi = cluster_bootstrap_mean_ci(g, "discovery")
-        rows.append(dict(sample=name, side=side, sessions=g["run_id"].nunique(),
-                         periods=len(g), first_discovery=g["first_discovery"].mean(),
-                         mean_discovery=g["discovery"].mean(),
-                         last_discovery=g["last_discovery"].mean(),
-                         change_discovery=g["change_discovery"].mean(),
-                         ci_low=lo, ci_high=hi,
-                         mean_francs_moved=(g["mean_price"]-g["uninformed_level"]).mean()))
-    out = pd.DataFrame(rows)
-    to_csv(out, ANALYSIS / "symmetric_comparison.csv")
-
-    # Session-level buy/sell gaps provide the correct small-sample unit.
-    gaps = sample.groupby(["sample", "run_id", "side"])["discovery"].mean().unstack()
-    gaps["sell_minus_buy"] = gaps["seller"] - gaps["buyer"]
-    to_csv(gaps.reset_index(), ANALYSIS / "symmetric_session_gaps.csv")
-
-    # Direct within-period comparison: market 4 is the parent design for markets A and B.
-    tx = pd.read_csv(LLM_TRANSACTIONS)
-    tx["sample"] = np.where(
-        tx["group"].eq("m4"), "Original market 4",
-        np.where(tx["run_id"].str.fullmatch(r"m[78]_ctrl_(42|43|44)"),
-                 "Symmetric markets A and B", "")
-    )
-    tx = tx[tx["sample"].ne("")].copy()
-    # Printed at 0.78 of the text width (Figure 5).
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(1, 2, figsize=(width(0.78), 2.65), sharex=True, sharey=True,
-                                 layout="constrained")
-        colors = {"buyer": UP_COLOR, "seller": DOWN_COLOR}
-        for ax, name in zip(axes, ("Original market 4", "Symmetric markets A and B")):
-            panel = tx.query("sample == @name")
-            for side in ("buyer", "seller"):
-                g = panel.query("side == @side").copy()
-                bins = pd.cut(g["u"], np.linspace(0, 1, 11), include_lowest=True, labels=False)
-                g["bin"] = bins
-                agg = session_equal_path(g)
-                x = (agg["bin"].to_numpy() + .5) / 10
-                ax.plot(x, agg["mean"], color=colors[side], lw=2.0,
-                        label=f"{period_type(side)} periods")
-                ax.fill_between(x, agg["low"], agg["high"],
-                                color=colors[side], alpha=.14)
-            ax.axhline(1, color="black", lw=.9, ls="--")
-            ax.set_title({"Original market 4": "Market 4",
-                          "Symmetric markets A and B": "Symmetric markets A and B"}[name], loc="left")
-            ax.set_xlabel("Trade order in period, $u$")
-            ax.set_ylim(-.45, 1.65)
-            ax.spines[["top", "right"]].set_visible(False)
-        axes[0].set_ylabel("Price position, $D$")
-        axes[1].legend(frameon=False, loc="lower right")
-        fig.savefig(FIGURES / "symmetric_markets.pdf", metadata={"CreationDate": None})
-        plt.close(fig)
-    return out, {k: v for k, v in gaps.groupby(level=0)["sell_minus_buy"].mean().items()}
-
-
-def ladder_map() -> dict[str, str]:
-    return {"control": "0", "disclosed": "1", "ladder1b": "1b",
-            "ladder2": "2", "ladder3": "3"}
-
-
-def ladder_selected(discovery: pd.DataFrame) -> pd.DataFrame:
-    keep = []
-    for _, row in discovery.iterrows():
-        run = row["run_id"]
-        group = row["group"]
-        if group == "control" and run in {"m7_ctrl_42", "m7_ctrl_45", "m8_ctrl_42", "m8_ctrl_44"}:
-            keep.append(True)
-        elif group == "disclosed" and run in {"m7_disc_42", "m8_disc_42"}:
-            keep.append(True)
-        elif group == "ladder1b" and run in {"m7_lad1b_42", "m8_lad1b_42"}:
-            keep.append(True)
-        elif group == "ladder2" and run in {"m7_lad2_42", "m7_lad2_45", "m8_lad2_42", "m8_lad2_44"}:
-            keep.append(True)
-        elif group == "ladder3" and run in {"m7_lad3_42", "m7_lad3_45", "m8_lad3_42", "m8_lad3_44"}:
-            keep.append(True)
-        else:
-            keep.append(False)
-    x = discovery.loc[keep].copy()
-    x["rung"] = x["group"].map(ladder_map())
-    return x
-
-
-def ladder_analysis(discovery: pd.DataFrame, mechanisms: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    lad = ladder_selected(discovery)
-    to_csv(lad, ANALYSIS / "ladder_price_discovery_periods.csv")
-    order = ["0", "1", "1b", "2", "3"]
-
-    session_details: list[dict] = []
-
-    def paired(before: str, after: str, label: str,
-               seed42_only: bool = False) -> list[dict]:
-        x = lad[lad["rung"].isin([before, after])].copy()
-        if seed42_only:
-            x = x.query("seed == 42")
-        w = x.pivot_table(index=["market", "seed", "period", "side"],
-                          columns="rung", values="discovery", aggfunc="first").dropna()
-        rows = []
-        for side, g in w.reset_index().groupby("side"):
-            g = g.copy()
-            g["delta"] = g[after] - g[before]
-            sessions = (g.groupby(["market", "seed"])
-                          .agg(periods=("delta", "size"),
-                               before_mean=(before, "mean"),
-                               after_mean=(after, "mean"),
-                               mean_change=("delta", "mean"))
-                          .reset_index())
-            for _, session_row in sessions.iterrows():
-                session_details.append(dict(
-                    step=label, side=side, before_rung=before, after_rung=after,
-                    market=int(session_row.market), seed=int(session_row.seed),
-                    paired_periods=int(session_row.periods),
-                    before_mean=session_row.before_mean,
-                    after_mean=session_row.after_mean,
-                    mean_change=session_row.mean_change,
-                ))
-            delta = sessions["mean_change"].to_numpy()
-            rows.append(dict(
-                step=label, side=side, sessions=len(sessions), periods=len(g),
-                before_mean=sessions["before_mean"].mean(),
-                after_mean=sessions["after_mean"].mean(),
-                mean_change=delta.mean(), improved_sessions=int((delta > 0).sum()),
-                p_session_sign_flip=exact_sign_flip_p(delta),
-            ))
-        return rows
-
-    effects = pd.DataFrame(
-        paired("0", "1", "0 to 1: dividends and clue count", True)
-        + paired("1", "1b", "1 to 1b: implementation changes", True)
-        + paired("1b", "2", "1b to 2: period announcement", True)
-        + paired("2", "3", "2 to 3: same insiders")
-        + paired("0", "3", "0 to 3: all steps")
-    )
-    to_csv(effects, ANALYSIS / "ladder_paired_effects.csv")
-    session_effects = pd.DataFrame(session_details)
-    to_csv(session_effects, ANALYSIS / "ladder_session_effects.csv")
-
-    # Mechanism outcomes for the full seed-42 ladder.
-    m = mechanisms.query("market in [7, 8] and seed == 42 and info == 'insider'").copy()
-    allowed = {
-        "m7_ctrl_42":"0", "m8_ctrl_42":"0", "m7_disc_42":"1", "m8_disc_42":"1",
-        "m7_lad1b_42":"1b", "m8_lad1b_42":"1b", "m7_lad2_42":"2", "m8_lad2_42":"2",
-        "m7_lad3_42":"3", "m8_lad3_42":"3",
-    }
-    m = m[m["run_id"].isin(allowed)].copy(); m["rung"] = m["run_id"].map(allowed)
-    grouped = []
-    for (rung, side), g in m.groupby(["rung", "side"], dropna=False):
-        if pd.isna(side):
-            continue
-        grouped.append(dict(
-            rung=rung, side=side, periods=len(g), price_periods=g["discovery"].notna().sum(),
-            discovery=g["discovery"].mean(), true_state_belief=g["true_state_belief"].mean(),
-            price_basis_share=g["price_basis_share"].mean(), trades=g["n_trades"].mean(),
-            TE_pct=g["TE_pct"].mean(),
-            insider_advantage_pct=(100*g["insider_profit"].mean()/g["uninformed_profit"].mean()),
-        ))
-    mech = pd.DataFrame(grouped)
-    mech["rung_order"] = mech["rung"].map({v:i for i,v in enumerate(order)})
-    mech = mech.sort_values(["rung_order", "side"]).drop(columns="rung_order")
-    to_csv(mech, ANALYSIS / "ladder_mechanisms_seed42.csv")
-
-    # Printed at 0.88 of the text width (Figure 6).
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(1, 2, figsize=(width(0.88), 2.75), sharey=True, layout="constrained")
-        for ax, side in zip(axes, ("buyer", "seller")):
-            g = (lad.query("seed == 42 and side == @side")
-                    .groupby(["market", "rung"])["discovery"].mean().unstack())
-            g = g.reindex(columns=order)
-            for market, row in g.iterrows():
-                ax.plot(range(len(order)), row.to_numpy(), color="#999999", alpha=.8,
-                        marker="o", ms=3, lw=.9,
-                        label=f"Market {market_label(market)}" if side == "buyer" else None)
-            ax.plot(range(len(order)), g.mean(axis=0).to_numpy(), marker="o", ms=4.5,
-                    color={"buyer": UP_COLOR, "seller": DOWN_COLOR}[side], lw=2.0,
-                    label="Two-session mean" if side == "buyer" else None)
-            ax.axhline(1, color="black", lw=.9, ls="--")
-            ax.set_xticks(range(len(order)), order)
-            ax.set_xlabel("Disclosure step")
-            ax.set_title(f"{period_type(side)} periods", loc="left")
-            ax.spines[["top", "right"]].set_visible(False)
-        axes[0].set_ylabel("Mean price position, $D$")
-        fig.savefig(FIGURES / "disclosure_ladder.pdf", metadata={"CreationDate": None})
-        plt.close(fig)
-
-    # Put the market-level heterogeneity in the main text rather than hiding it in an
-    # average. Each marker is one market-seed session-pair effect.
-    focus_steps = ["1b to 2: period announcement", "2 to 3: same insiders"]
-    fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.15), sharey=True)
-    colors = {"buyer": UP_COLOR, "seller": DOWN_COLOR}
-    markers = {"buyer": "o", "seller": "s"}
-    for ax, step in zip(axes, focus_steps):
-        panel = session_effects.query("step == @step")
-        for side, offset in (("buyer", -.07), ("seller", .07)):
-            g = panel.query("side == @side")
-            ax.scatter(g["market"] + offset, g["mean_change"], s=50,
-                       marker=markers[side], color=colors[side],
-                       label=f"{period_type(side)} periods", zorder=3)
-            for _, row in g.iterrows():
-                if len(g) > 2:
-                    ax.annotate(str(int(row.seed)),
-                                (row.market + offset, row.mean_change),
-                                xytext=(3, 3), textcoords="offset points",
-                                fontsize=7, color=colors[side])
-        ax.axhline(0, color="black", lw=1)
-        ax.set_xticks([7, 8], [f"Market {market_label(m)}" for m in (7, 8)])
-        ax.set_xlim(6.6, 8.4)
-        ax.set_title("Step 1b to 2: period announcement" if "announcement" in step
-                     else "Step 2 to 3: same insiders")
-        ax.spines[["top", "right"]].set_visible(False)
-    axes[0].set_ylabel("Paired change in mean price position")
-    axes[1].legend(frameon=False, loc="best")
-    fig.tight_layout()
-    fig.savefig(FIGURES / "disclosure_market_heterogeneity.pdf", bbox_inches="tight", metadata={"CreationDate": None})
-    plt.close(fig)
-    return effects, mech
-
-
 def market_specs() -> dict[int, dict]:
-    """Parameters used by the original and symmetric markets."""
+    """Parameters of the five original markets."""
     return {
         1: dict(n=9, insiders=3, states=("X", "Y"), prior=(1/3, 2/3), periods=11,
                 info="none 1--4; insider 5--8; all 9--11", usd=.002,
@@ -609,75 +238,11 @@ def market_specs() -> dict[int, dict]:
                 periods=13, info="none 1--3; insider 4--13", usd=.003,
                 div={"I": (120, 170, 320), "II": (155, 245, 135),
                      "III": (180, 100, 160)}),
-        7: dict(n=12, insiders=6, states=("X", "Y"), prior=(.6, .4), periods=14,
-                info="none 1--4; insider 5--13; none 14", usd=.003,
-                div={"I": (360, 110), "II": (330, 130), "III": (290, 160)}),
-        8: dict(n=12, insiders=6, states=("X", "Y"), prior=(.6, .4), periods=14,
-                info="none 1--4; insider 5--13; none 14", usd=.003,
-                div={"I": (380, 180), "II": (350, 200), "III": (400, 100)}),
     }
 
 
-def run_is_used(group: str, run_id: str) -> bool:
-    if group in {"m1", "m2", "m3", "m4", "m5", "rounds"}:
-        return True
-    allowed = {
-        "control": {"m7_ctrl_42", "m7_ctrl_43", "m7_ctrl_44", "m7_ctrl_45",
-                    "m8_ctrl_42", "m8_ctrl_43", "m8_ctrl_44"},
-        "disclosed": {"m7_disc_42", "m8_disc_42"},
-        "ladder1b": {"m7_lad1b_42", "m8_lad1b_42"},
-        "ladder2": {"m7_lad2_42", "m7_lad2_45", "m8_lad2_42", "m8_lad2_44"},
-        "ladder3": {"m7_lad3_42", "m7_lad3_45", "m8_lad3_42", "m8_lad3_44"},
-    }
-    return run_id in allowed.get(group, set())
-
-
-def build_run_inventory() -> pd.DataFrame:
-    labels = {"control": "0", "disclosed": "1", "ladder1b": "1b",
-              "ladder2": "2", "ladder3": "3", "rounds": "round check"}
-    rows: list[dict] = []
-    for path in sorted((LLM_RUNS).glob("**/*.metrics.json")):
-        rel = path.relative_to(LLM_RUNS)
-        group, run_id = rel.parts[0], path.parent.name
-        if not run_is_used(group, run_id):
-            continue
-        obj = json.loads(path.read_text())
-        meta_paths = list(path.parent.glob("*.meta.json"))
-        outer = json.loads(meta_paths[0].read_text()) if meta_paths else {}
-        config = outer.get("config", {})
-        states = outer.get("sequence", {}).get("states", [])
-        info = outer.get("sequence", {}).get("info", [])
-        model = ((config.get("agents") or [{}])[0].get("model") or "unknown")
-        rounds = config.get("max_rounds_per_period", 3)
-        for session_id, session in obj["sessions"].items():
-            smeta = session["meta"]
-            prices = {int(p["period"]): p for p in session["paper"].get("prices", [])}
-            insider_periods = [i + 1 for i, x in enumerate(info) if x == "insider"]
-            traded = [p for p in insider_periods if prices.get(p, {}).get("n_trades", 0) > 0]
-            no_trade = [p for p in insider_periods if p not in traded]
-            treatment = (labels.get(group, "original") if group not in {"m1", "m2", "m3", "m4", "m5"}
-                         else "original")
-            if group == "control" and run_id in {"m7_ctrl_42", "m7_ctrl_43", "m7_ctrl_44",
-                                                 "m8_ctrl_42", "m8_ctrl_43", "m8_ctrl_44"}:
-                treatment = "0 / symmetric"
-            rows.append(dict(
-                group=group, run_id=run_id, session=session_id,
-                market=int(smeta["market"]), treatment=treatment,
-                seed=int(smeta.get("seed", config.get("seed", -1))),
-                model=model, rounds=int(rounds),
-                preset=smeta.get("sequence_preset", config.get("sequence_preset", "")),
-                state_sequence="".join(states),
-                insider_periods=len(insider_periods), valid_periods=len(traded),
-                no_trade_periods=",".join(map(str, no_trade)) if no_trade else "--",
-                status=outer.get("status", "done"),
-            ))
-    out = pd.DataFrame(rows).sort_values(["group", "market", "seed", "run_id"])
-    to_csv(out, ANALYSIS / "llm_run_inventory.csv")
-    return out
-
-
-def appendix_analysis(discovery: pd.DataFrame) -> dict[str, pd.DataFrame]:
-    """Build the audit, parameter, run-list, and robustness appendix data."""
+def appendix_analysis() -> dict[str, pd.DataFrame]:
+    """Build the audit, parameter, and robustness appendix data."""
     period = pd.read_csv(HUMAN / "period_table.csv")
     validation = pd.read_csv(HUMAN / "validation.csv")
     robustness = pd.read_csv(HUMAN / "robustness.csv")
@@ -692,8 +257,7 @@ def appendix_analysis(discovery: pd.DataFrame) -> dict[str, pd.DataFrame]:
                  .reset_index())
     to_csv(by_market, ANALYSIS / "human_results_by_market.csv")
 
-    # Appendix A covers the five original markets only.
-    specs = {m: s for m, s in market_specs().items() if m in (1, 2, 3, 4, 5)}
+    specs = market_specs()
     structures, dividends, benchmarks = [], [], []
     for market, spec in specs.items():
         prior_text = ", ".join(f"{s}:{p:.2f}" for s, p in zip(spec["states"], spec["prior"]))
@@ -727,49 +291,12 @@ def appendix_analysis(discovery: pd.DataFrame) -> dict[str, pd.DataFrame]:
                   ((1/3)*(.2**k)*(.8**(10-k)) + (2/3)*(.4**k)*(.6**(10-k))))
     to_csv(m1, ANALYSIS / "market1_posterior_benchmarks.csv")
 
-    lad = ladder_selected(discovery)
-    full42 = lad.query("seed == 42")
-    wide = full42.pivot_table(index=["market", "period", "side"], columns="rung",
-                              values="discovery", aggfunc="first").dropna()
-    common_rows = []
-    for side, g in wide.reset_index().groupby("side"):
-        for rung in ["0", "1", "1b", "2", "3"]:
-            common_rows.append(dict(side=side, rung=rung, period_pairs=len(g),
-                                    discovery=g[rung].mean(),
-                                    change_from_0=(g[rung] - g["0"]).mean()))
-    common = pd.DataFrame(common_rows)
-    to_csv(common, ANALYSIS / "ladder_common_support_seed42.csv")
-
-    # The already-completed round-length check uses the two market-4 sequences for which
-    # 3-, 4-, 5-, and 6-round runs are all available.
-    round_rows = []
-    base_runs = {20250755: "m4_paper_0", 20250757: "m4_random_0"}
-    rdata = discovery[(discovery["group"].eq("rounds")) |
-                      (discovery["run_id"].isin(base_runs.values()))].copy()
-    for run_id, g in rdata.groupby("run_id"):
-        seed = int(g["seed"].iloc[0])
-        if seed not in base_runs:
-            continue
-        rounds = 3 if run_id == base_runs[seed] else int(run_id.split("_r")[1].split("_")[0])
-        sequence = "published" if seed == 20250755 else "prior redraw"
-        for side, s in g.groupby("side"):
-            round_rows.append(dict(sequence=sequence, seed=seed, rounds=rounds,
-                                   side=side, periods=len(s), D_first=s["first_discovery"].mean(),
-                                   D_mean=s["discovery"].mean(), D_last=s["last_discovery"].mean(),
-                                   trades=int(s["n_trades"].sum())))
-    rounds = pd.DataFrame(round_rows).sort_values(["sequence", "side", "rounds"])
-    to_csv(rounds, ANALYSIS / "extended_rounds_market4.csv")
-
-    inventory = build_run_inventory()
-
     return {"validation": validation, "main_h": main_h, "by_market": by_market,
             "robustness": robustness, "structures": structures, "dividends": dividends,
-            "benchmarks": benchmarks, "market1": m1, "common": common,
-            "rounds": rounds, "inventory": inventory}
+            "benchmarks": benchmarks, "market1": m1}
 
 
-def latex_tables(human: dict, design: pd.DataFrame, symmetric: pd.DataFrame,
-                 effects: pd.DataFrame, mechanisms: pd.DataFrame) -> None:
+def latex_tables(human: dict, design: pd.DataFrame) -> None:
     hs = pd.DataFrame(human["summary"]).T.loc[["seller", "buyer"]]
     dist = pd.read_csv(ANALYSIS / "human_distribution.csv").set_index("side")
 
@@ -796,7 +323,7 @@ def latex_tables(human: dict, design: pd.DataFrame, symmetric: pd.DataFrame,
     lines += [r"\bottomrule", r"\end{tabular}"]
     (TABLES / "human_adjustment.tex").write_text("\n".join(lines) + "\n")
 
-    # Section 3.3 (markets 3-5) and Section 6.3 (with A and B).
+    # Section 3.3: markets 3-5.
     def design_lines(rows: pd.DataFrame) -> list[str]:
         out = [r"\begin{tabular}{lcccccc}", r"\toprule",
                r" & \multicolumn{2}{c}{Distance $P_{\RE}-\mu$} & \multicolumn{2}{c}{Insiders buying minus selling at $\mu$} & \multicolumn{2}{c}{Uninformed trading at $P_{\RE}$ at prior value} \\",
@@ -812,45 +339,6 @@ def latex_tables(human: dict, design: pd.DataFrame, symmetric: pd.DataFrame,
 
     (TABLES / "design_asymmetries.tex").write_text(
         "\n".join(design_lines(design[design["market"].isin([3, 4, 5])])) + "\n")
-    (TABLES / "design_symmetric.tex").write_text("\n".join(design_lines(design)) + "\n")
-
-    # Section 6: LLM-agent markets with original and symmetric parameters.
-    lines = [r"\begin{tabular}{llrrrrrr}", r"\toprule",
-             r"Sample & Period type & Sessions & Periods & $D_1$ & $\bar D$ & $D_T$ & $D_T-D_1$ \\", r"\midrule"]
-    order = {"Original market 4": 0, "Symmetric markets A and B": 1,
-             "Original markets 1-5 (background)": 2}
-    shown = symmetric.assign(sample_order=symmetric["sample"].map(order)).sort_values(["sample_order", "side"])
-    previous = None
-    for _, r in shown.iterrows():
-        label = {"Original market 4": "Market 4",
-                 "Symmetric markets A and B": "Markets A and B",
-                 "Original markets 1-5 (background)": "Markets 1--5"}[r["sample"]]
-        if previous is not None and r["sample"] != previous:
-            lines.append(r"\addlinespace")
-        previous = r["sample"]
-        cells = [f"{x:.2f}".replace("-", "$-$") for x in
-                 (r.first_discovery, r.mean_discovery, r.last_discovery)]
-        change = f"{r.change_discovery:+.2f}".replace("-", "$-$")
-        lines.append(f"{label} & {period_type(r.side)} & {int(r.sessions)} & {int(r.periods)} & "
-                     + " & ".join(cells) + f" & {change}" + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}"]
-    (TABLES / "symmetric_comparison.tex").write_text("\n".join(lines) + "\n")
-
-    # Appendix E.5: paired changes along the disclosure steps.
-    lines = [r"\begin{tabular}{llrrrrrrr}", r"\toprule",
-             r"Step & Period type & Sessions & Period pairs & Before & After & Change & Positive & Session $p$ \\", r"\midrule"]
-    for _, r in effects.iterrows():
-        p_text = f"{r.p_session_sign_flip:.3f}"
-        lines.append(f"{r.step} & {period_type(r.side)} & {int(r.sessions)} & {int(r.periods)} & {r.before_mean:.3f} & {r.after_mean:.3f} & {r.mean_change:+.3f} & {int(r.improved_sessions)}/{int(r.sessions)} & {p_text}" + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}"]
-    (TABLES / "ladder_effects.tex").write_text("\n".join(lines)+"\n")
-
-    lines = [r"\begin{tabular}{clrrrrr}", r"\toprule",
-             r"Step & Period type & $\bar D$ & True-state belief & Price basis & TE (\%) & Insider profit ratio (\%) \\", r"\midrule"]
-    for _, r in mechanisms.iterrows():
-        lines.append(f"{r.rung} & {period_type(r.side)} & {r.discovery:.3f} & {r.true_state_belief:.3f} & {r.price_basis_share:.3f} & {r.TE_pct:.1f} & {r.insider_advantage_pct:.1f}" + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}"]
-    (TABLES / "ladder_mechanisms.tex").write_text("\n".join(lines)+"\n")
 
 
 def write_longtable(filename: str, spec: str, caption: str, label: str,
@@ -958,64 +446,6 @@ def appendix_latex_tables(a: dict[str, pd.DataFrame]) -> None:
                     "tab:app-market1",
                     r"Period & State & Ten-draw clue & Ones & $q(X\mid c)$ & $P_{\RE}(c)$ & $P_{\PI}(c)$ & Period type & Differ? \\",
                     m1_rows, r"\footnotesize\setlength{\tabcolsep}{4.5pt}")
-
-    inventory_rows = []
-    for _, r in a["inventory"].iterrows():
-        model = str(r.model).replace("deepseek-v4-flash", "DS-V4-Flash")
-        preset = "published" if str(r.preset).startswith("paper") else "prior redraw"
-        inventory_rows.append(
-            f"{latex_escape(r.run_id)} & {market_label(r.market)} & {latex_escape(r.treatment)} & {int(r.seed)} & "
-            f"{int(r.rounds)} & {preset} & {r.state_sequence} & "
-            f"{int(r.valid_periods)}/{int(r.insider_periods)} & {r.no_trade_periods} & {latex_escape(model)}" + " \\\\")
-    write_longtable("appendix_run_inventory.tex",
-                    r"p{2.6cm}rrrp{.8cm}p{1.6cm}p{3.0cm}p{1.0cm}p{1.0cm}p{2.0cm}",
-                    r"LLM sessions and sample selection", "tab:app-run-list",
-                    r"Run & Mkt. & Step & Seed & Turns & Preset & Realized states & Traded & No-trade & Model \\",
-                    inventory_rows, r"\tiny")
-
-    session_effects = pd.read_csv(ANALYSIS / "ladder_session_effects.csv")
-    effect_rows = []
-    for _, r in session_effects.iterrows():
-        effect_rows.append(
-            f"{latex_escape(r.step)} & {period_type(r.side)} & {market_label(r.market)} & {int(r.seed)} & "
-            f"{int(r.paired_periods)} & {r.before_mean:.3f} & {r.after_mean:.3f} & {r.mean_change:+.3f}" + " \\\\")
-    write_longtable("appendix_ladder_sessions.tex", r"p{3.3cm}lrrrrrr",
-                    r"Disclosure effects by market--seed session pair",
-                    "tab:app-ladder-sessions",
-                    r"Step & Type & Market & Seed & Pairs & Before & After & Change \\",
-                    effect_rows, r"\footnotesize")
-
-    gaps = pd.read_csv(ANALYSIS / "symmetric_session_gaps.csv")
-    gap_rows = []
-    for _, r in gaps.iterrows():
-        sample = {"Original market 4": "Market 4",
-                  "Symmetric markets A and B": "Markets A and B",
-                  "Original markets 1-5 (background)": "Markets 1--5"}[r["sample"]]
-        gap_rows.append(f"{sample} & {latex_escape(r.run_id)} & {r.buyer:.3f} & {r.seller:.3f} & {r.sell_minus_buy:+.3f}" + " \\\\")
-    write_longtable("appendix_symmetric_sessions.tex", r"p{3.0cm}p{2.7cm}rrr",
-                    r"Mean price position by session in the design comparison",
-                    "tab:app-symmetric-sessions",
-                    r"Sample & Run & Insider-buying & Insider-selling & " + DIFF_HEADER + r" \\", gap_rows)
-
-    common_rows = []
-    for _, r in a["common"].sort_values(["side", "rung"]).iterrows():
-        common_rows.append(f"{period_type(r.side)} & {r.rung} & {int(r.period_pairs)} & {r.discovery:.3f} & {r.change_from_0:+.3f}" + " \\\\")
-    write_longtable("appendix_common_support.tex", "lrrrr",
-                    r"The five disclosure steps on a common seed-42 period support",
-                    "tab:app-common-support",
-                    r"Period type & Step & Market--period cells & $\bar D$ & Change from step 0 \\",
-                    common_rows)
-
-    round_rows = []
-    for _, r in a["rounds"].iterrows():
-        round_rows.append(
-            f"{latex_escape(r.sequence)} & {int(r.rounds)} & {period_type(r.side)} & {int(r.periods)} & "
-            f"{int(r.trades)} & {r.D_first:.3f} & {r.D_mean:.3f} & {r.D_last:.3f}" + " \\\\")
-    write_longtable("appendix_rounds.tex", "lrlrrrrr",
-                    r"Market 4 with more turns per trader",
-                    "tab:app-rounds",
-                    r"State sequence & Turns & Period type & Periods & Trades & $D_1$ & $\bar D$ & $D_T$ \\",
-                    round_rows)
 
 
 def human_appendix_d(p0: dict) -> None:
@@ -1154,15 +584,10 @@ def selection_tables() -> None:
 
 def main() -> None:
     ensure_dirs()
-    discovery, mechanisms = load_metric_rows()
-    to_csv(discovery, ANALYSIS / "all_llm_discovery_periods.csv")
-    to_csv(mechanisms, ANALYSIS / "all_llm_mechanisms.csv")
     human = human_analysis()
     design = design_table()
-    symmetric, gaps = symmetric_analysis(discovery)
-    effects, mech = ladder_analysis(discovery, mechanisms)
-    latex_tables(human, design, symmetric, effects, mech)
-    appendix = appendix_analysis(discovery)
+    latex_tables(human, design)
+    appendix = appendix_analysis()
     appendix_latex_tables(appendix)
     selection_tables()
     schematics.run()
@@ -1170,18 +595,10 @@ def main() -> None:
     human_appendix_d(benchmark["p0"])
     summary = {
         "human": human,
-        "symmetric_sell_minus_buy": gaps,
         "noinfo_benchmark": benchmark,
-        "llm_metric_files": len(list((LLM_RUNS).glob("**/*.metrics.json"))),
         "notes": [
             "Human transactions are transcribed from Appendix B of Caltech Social Science Working Paper 331.",
             "The transcription contains 987 trades; the markets 3-5 insider sample contains 474 trades.",
-            "The original-market pool includes all supplied m1-m5 sessions, including one Gemini market-3 session.",
-            "The symmetric control uses prereported seeds 42, 43, and 44 for each of markets A and B (run IDs m7_* and m8_*).",
-            "Disclosure effects first pair periods, then average within each market-seed session pair.",
-            "Sign flips use session-pair means as the exchangeable units.",
-            "Figure 3 first averages period bins within sessions and bootstraps whole sessions.",
-            "Appendix E reports the completed market-4 four-, five-, and six-round checks.",
         ],
     }
     (ANALYSIS / "analysis_summary.json").write_text(json.dumps(summary, indent=2))
