@@ -80,7 +80,7 @@ The 51 raw JSONL event logs (3.6 GB), which are not included in this repository.
 
 ## `pilot/`
 
-The Experiment 1 pilot of 29 November 2026: one human session (`human`) and two LLM sessions (`llm1`, seed 20261201; `llm2`, seed 20261202). Built by `code/pilot/extract_pilot.py` from the raw logs, which are not shipped. Traders are identified by seat, `S01`–`S04` Type I, `S05`–`S08` Type II, `S09`–`S12` Type III; in every year seat *i* has the same type and clue card in all three sessions. Years run from 1 to 14; year 1 is an unpaid practice year.
+The Experiment 1 pilot of 29 November 2026: one human session (`human`) and two LLM sessions (`llm1`, seed 20261201; `llm2`, seed 20261202). The CSV files are built by `code/pilot/extract_pilot.py` from the event logs in `raw/`. Traders are identified by seat, `S01`–`S04` Type I, `S05`–`S08` Type II, `S09`–`S12` Type III; in every year seat *i* has the same type and clue card in all three sessions. Years run from 1 to 14; year 1 is an unpaid practice year.
 
 | File | One row per | Columns |
 |---|---|---|
@@ -89,5 +89,14 @@ The Experiment 1 pilot of 29 November 2026: one human session (`human`) and two 
 | `trades.csv` | trade | `order` within the year; `round` (LLM turn round; 0 for humans); `seconds` from the opening of the 5-minute year (humans only); `price` in francs; `buyer`, `seller` seats |
 | `year_end.csv` | session-year-seat | `type`; `card` (the state named on the card, blank if none); `certificates` held at the end of the year |
 | `beliefs.csv` | session-year-seat | `p_x`, `p_y`: the last stated probability of each state in the year (humans: the yearly forecast, made after trading and before the state is announced; LLM agents: the posterior stated on their last turn); `statements` |
-| `raw_log_manifest.csv` | raw log | `file`, `member` (inside the zip archive of the human logs), `bytes`, `sha256` |
+
+`raw/` holds the logs, one JSON object per line, gzipped:
+
+| File | Contents |
+|---|---|
+| `llm1_events.jsonl.gz`, `llm2_events.jsonl.gz` | The LLM sessions' event logs, unchanged: session settings, every turn's prompt, reasoning, and reply (`model_turn`), stated beliefs and reservation prices (`agent_view`), quotes, trades, year-end results |
+| `human_events.jsonl.gz` | The human market's event log without `payload.labels` (nicknames): every quote and acceptance (`action`), trade, refused action (`violation`), yearly forecast (`agent_view`, `basis` = `forecast`), year-end results |
+| `human_interview.jsonl.gz` | The post-market interview, one record per turn: `seat`, `role` (`ai` interviewer, `card` scenario card, `me` student, `draft` unsent text at time-out), `label` (part and item), `source`, `text`, `seconds` and `elapsed` from the start of the conversation. Turns on personal items (age, gender, grade, major, courses, investing, past experiments, closing comment) are removed |
+| `human_interview_extract.json` | Each interview read into structured data after the session (strategies by card, the three price scenarios, the trade review, the number of informed traders), each item with the student's own words, keyed by seat |
+| `MANIFEST.csv` | Each file's size and SHA-256, the original it comes from and that file's SHA-256, and what was changed |
 

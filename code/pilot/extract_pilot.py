@@ -1,53 +1,36 @@
-"""Optional stage: rebuild data/pilot/ from the raw logs of the Experiment 1 pilot.
+"""Rebuild data/pilot/*.csv from the pilot's raw logs in data/pilot/raw/.
 
 The pilot (29 November 2026) has one human session and two LLM-agent sessions on the same
-market, state sequence, and insiders. The raw logs are not shipped: the human server log
-records the nickname each student chose, and the LLM logs (about 150 MB) hold every prompt and
-reply. This script keeps only what the analysis needs, with traders identified by seat
-(S01-S12) and nothing else, and writes:
+market, state sequence, and insiders. Their event logs are shipped in data/pilot/raw/ (the human
+log without the students' nicknames; see code/pilot/anonymize_raw.py). This script keeps only
+what the analysis needs, with traders identified by seat (S01-S12), and writes:
 
     data/pilot/sessions.csv           one row per session: seed, model calls, failures, refused actions
     data/pilot/periods.csv            one row per session-year: state, information, insiders' seats
     data/pilot/trades.csv             one row per trade: year, order, time in the year, price, buyer, seller
     data/pilot/year_end.csv           one row per session-year-seat: type, clue card, certificates held
     data/pilot/beliefs.csv            one row per session-year-seat: last stated probability of each state
-    data/pilot/raw_log_manifest.csv   size and SHA-256 of each raw log read
 
 Usage:
-    python3 code/pilot/extract_pilot.py --raw <directory>
-
-where <directory> holds human/exp1-20261129-2-logs.zip and llm/llm_{1,2}/2026-11-29_132123.jsonl.
-The human log is read from the zip archive in memory; nothing is unpacked to disk.
+    python3 code/pilot/extract_pilot.py [--raw data/pilot/raw]
 """
 from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
+import gzip
 import json
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "pilot"
 
-# (session, file under --raw, member inside the zip archive or None)
-SESSIONS = [
-    ("human", "human/exp1-20261129-2-logs.zip", "cydl3558_g1/events.jsonl"),
-    ("llm1", "llm/llm_1/2026-11-29_132123.jsonl", None),
-    ("llm2", "llm/llm_2/2026-11-29_132123.jsonl", None),
-]
+SESSIONS = ["human", "llm1", "llm2"]
 
 
-def read_log(raw: Path, rel: str, member: str | None) -> tuple[bytes, list[dict]]:
-    path = raw / rel
-    if member is None:
-        data = path.read_bytes()
-    else:
-        with zipfile.ZipFile(path) as z:
-            data = z.read(member)
-    events = [json.loads(line) for line in data.decode("utf-8").splitlines() if line.strip()]
-    return data, events
+def read_log(raw: Path, name: str) -> list[dict]:
+    data = gzip.decompress((raw / f"{name}_events.jsonl.gz").read_bytes())
+    return [json.loads(line) for line in data.decode("utf-8").splitlines() if line.strip()]
 
 
 def write(name: str, fields: list[str], rows: list[dict]) -> None:
@@ -59,15 +42,15 @@ def write(name: str, fields: list[str], rows: list[dict]) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--raw", type=Path, required=True, help="directory with the raw pilot logs")
+    ap.add_argument("--raw", type=Path, default=ROOT / "data" / "pilot" / "raw",
+                    help="directory with the shipped raw pilot logs")
     raw = ap.parse_args().raw
     OUT.mkdir(parents=True, exist_ok=True)
 
-    sessions, periods, trades, year_end, beliefs, manifest = [], [], [], [], [], []
-    for name, rel, member in SESSIONS:
-        data, events = read_log(raw, rel, member)
-        manifest.append(dict(session=name, file=rel, member=member or "", bytes=len(data),
-                             sha256=hashlib.sha256(data).hexdigest()))
+    sessions, periods, trades, year_end, beliefs = [], [], [], [], []
+    for name in SESSIONS:
+        events = read_log(raw, name)
+        human = name == "human"
         calls = api_errors = unparsed = refused = 0
         seed = None
         cards: dict[int, dict] = {}
@@ -107,10 +90,10 @@ def main() -> None:
         for (year, seat), post in sorted(last_view.items()):
             beliefs.append(dict(session=name, year=year, seat=seat, p_x=post.get("X"),
                                 p_y=post.get("Y"), statements=n_views[(year, seat)]))
-        sessions.append(dict(session=name, kind="human" if member else "llm", seed=seed,
-                             model_calls=calls if not member else "",
-                             api_failures=api_errors if not member else "",
-                             unparsed_replies=unparsed if not member else "",
+        sessions.append(dict(session=name, kind="human" if human else "llm", seed=seed,
+                             model_calls="" if human else calls,
+                             api_failures="" if human else api_errors,
+                             unparsed_replies="" if human else unparsed,
                              refused_actions=refused))
 
     write("sessions.csv", ["session", "kind", "seed", "model_calls", "api_failures",
@@ -120,7 +103,6 @@ def main() -> None:
           trades)
     write("year_end.csv", ["session", "year", "seat", "type", "card", "certificates"], year_end)
     write("beliefs.csv", ["session", "year", "seat", "p_x", "p_y", "statements"], beliefs)
-    write("raw_log_manifest.csv", ["session", "file", "member", "bytes", "sha256"], manifest)
     for f in ("sessions", "periods", "trades", "year_end", "beliefs"):
         n = sum(1 for _ in open(OUT / f"{f}.csv", encoding="utf-8")) - 1
         print(f"wrote data/pilot/{f}.csv ({n} rows)")

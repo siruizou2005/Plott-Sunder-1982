@@ -8,7 +8,7 @@ The package reproduces every table and figure in the paper, from three inputs:
 
 1. **Human data.** A row-by-row transcription of every transaction in the Plott and Sunder (1982) experimental asset markets: 987 trades in 61 periods across five markets.
 2. **LLM data.** Per-session outputs of the 51 large-language-model trading sessions used in the paper, recorded by the simulation engine [`Plott-Sunder-1982-LLM`](https://github.com/siruizou2005/Plott-Sunder-1982-LLM) at commit [`4e8466a`](https://github.com/siruizou2005/Plott-Sunder-1982-LLM/commit/4e8466a463119f8d327b135ea9f44e12fc5cb2c4).
-3. **Pilot data.** Trades, year-end holdings, and stated beliefs from the Experiment 1 pilot of 29 November 2026: one session with 12 human traders and two paired sessions with 12 LLM agents each, de-identified to seat numbers (see [Experiment 1 pilot](#experiment-1-pilot)).
+3. **Pilot data.** The Experiment 1 pilot of 29 November 2026: one session with 12 human traders and two paired sessions with 12 LLM agents each. The event logs of all three sessions and the anonymized interviews are shipped (see [Experiment 1 pilot](#experiment-1-pilot)).
 
 No API access, model calls, or raw conversation logs are needed to reproduce the results. The full run takes under a minute on a laptop.
 
@@ -42,7 +42,7 @@ The code was run with Python 3.13 and the package versions pinned in `requiremen
 ├── data/                                   inputs (see data/README.md for the codebook)
 │   ├── human/
 │   │   └── plott_sunder_1982_prices.csv    987 transcribed transactions, 5 markets, 61 periods
-│   ├── pilot/                              Experiment 1 pilot: one human and two LLM sessions, by seat
+│   ├── pilot/                              Experiment 1 pilot: analysis files by seat; raw/ holds the event logs and interviews
 │   └── llm/
 │       ├── metrics/<group>/<run_id>/       per-session metrics.json and meta.json (51 sessions)
 │       ├── llm_transactions.csv            6,808 public trades in the insider periods used
@@ -51,7 +51,7 @@ The code was run with Python 3.13 and the package versions pinned in `requiremen
 ├── code/
 │   ├── human/                              stage 1: human period data, period classification, Figure 1
 │   ├── analyze.py                          stage 2: every other table and figure
-│   ├── pilot/                              stage 3: Experiment 1 pilot; extract_pilot.py rebuilds data/pilot/
+│   ├── pilot/                              stage 3: Experiment 1 pilot; extract_pilot.py rebuilds data/pilot/ from raw/
 │   ├── schematics.py                       stage 2: design exhibits (Tables 1-2, Figure 3)
 │   ├── noinfo_benchmark.py                 stage 2: no-information benchmark (Section 4, Appendix C)
 │   └── extract_llm_transactions.py         optional: raw JSONL logs -> llm_transactions.csv
@@ -118,7 +118,7 @@ Model outputs are not deterministic. Re-running a scenario produces a new sessio
 
 On 29 November 2026, 12 students traded Experiment 1 for 14 years at Southwestern University of Finance and Economics (ethics approval: CCBEF Research Ethics Committee, #2026SWA06). Two sessions of 12 LLM agents (DeepSeek-V4.1-Flash, seeds 20261201 and 20261202) traded the same market, the same pre-drawn states, and in every year the same insiders, seat by seat. The sessions were preregistered at AsPredicted (#327815) before any data were collected. The registered measures are computed as registered; `results/analysis/pilot_benchmark.csv` adds one that was not registered, the price position measured from each session's own no-information price.
 
-`data/pilot/` holds only what the analysis reads, with traders identified by seat (S01–S12): trades, year-end holdings and clue cards, and each trader's last stated probability of each state in every year. The raw logs are not shipped. The human server log records the nickname each student chose, and the LLM logs hold every prompt and reply (about 150 MB). `data/pilot/raw_log_manifest.csv` gives the size and SHA-256 of each raw log, and `make pilot-data PILOT_RAW=<dir>` rebuilds `data/pilot/` from them. Interview transcripts are not included.
+`data/pilot/raw/` holds the three sessions' event logs and the human interviews; traders are identified by seat (S01–S12) throughout. The LLM logs are shipped unchanged, with every prompt, stated reasoning, belief, quote, and trade. The human market log is shipped without the nickname each student chose for the session; the interviews are shipped without the participant codes and without the items on age, gender, grade, major, courses, investing experience, past experiments, and the closing comment, which in a session of 12 students could identify a person. The ethics approval allows anonymous data only. `code/pilot/anonymize_raw.py` records exactly what was removed, and `data/pilot/raw/MANIFEST.csv` gives the SHA-256 of each shipped file and of the original it comes from. `data/pilot/*.csv` holds only what the analysis reads; `make pilot-data` rebuilds it from `data/pilot/raw/`.
 
 ### Raw simulation logs
 
@@ -132,7 +132,7 @@ Each session also wrote a JSONL event log with the complete agent record: every 
 ## What is not in this package
 
 - The raw JSONL agent logs (see [Raw simulation logs](#raw-simulation-logs)).
-- The raw logs of the Experiment 1 pilot and its interview transcripts (see [Experiment 1 pilot](#experiment-1-pilot)).
+- From the Experiment 1 pilot: the students' nicknames, their answers on personal items, and the server's other logs (registration, browser activity, interviewer model calls), none of which the analysis uses (see [Experiment 1 pilot](#experiment-1-pilot)).
 - The simulation engine itself, which is versioned in its own public repository at the commit cited above.
 - The Plott and Sunder (1980, 1982) texts and page images, which remain the rights holders' property. The right panel of `results/figures/market4_periods78.pdf` reproduces part of working-paper Figure 10 for comparison. That figure is a static file with no generating script.
 

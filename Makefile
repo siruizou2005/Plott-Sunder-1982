@@ -1,9 +1,9 @@
-.PHONY: all human analysis pilot pilot-data transactions clean
+.PHONY: all human analysis pilot pilot-data pilot-raw transactions clean
 
 PYTHON ?= python3
 # Directory holding the raw JSONL logs of the simulation runs (only for `make transactions`).
 RUNS ?= ../Plott-Sunder-1982-LLM/runs
-# Directory holding the raw logs of the Experiment 1 pilot (only for `make pilot-data`).
+# The server's original pilot logs (only for `make pilot-raw`, which the author runs once).
 PILOT_RAW ?= ../analysis/data/raw/exp1_pilot_20261129
 
 export MPLBACKEND := Agg
@@ -24,9 +24,13 @@ analysis: human
 pilot:
 	$(PYTHON) code/pilot/analyze_pilot.py
 
-# Optional: rebuild data/pilot/ from the raw pilot logs, which are not shipped.
+# Optional: rebuild data/pilot/*.csv from the shipped raw logs in data/pilot/raw/.
 pilot-data:
-	$(PYTHON) code/pilot/extract_pilot.py --raw $(PILOT_RAW)
+	$(PYTHON) code/pilot/extract_pilot.py
+
+# Author only: write data/pilot/raw/ from the server's original logs (removes nicknames and personal items).
+pilot-raw:
+	$(PYTHON) code/pilot/anonymize_raw.py --raw $(PILOT_RAW)
 
 # Optional stage 0: rebuild data/llm/llm_transactions.csv from the raw JSONL logs.
 transactions:
