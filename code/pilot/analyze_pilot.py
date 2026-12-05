@@ -209,7 +209,7 @@ def table_years(y: pd.DataFrame) -> None:
 def table_measures(summary: pd.DataFrame) -> None:
     S = summary.set_index(["session", "state"])
     rows = [("Trades per year", "trades", 0),
-            (r"$D$ on the mean of the last five prices", "D_last5", 2),
+            (r"$D$, mean of last five prices", "D_last5", 2),
             ("PI holders' certificates (of 24)", "pi_holders", 1),
             (r"Efficiency (\%)", "efficiency", -1),
             ("P(true state), blank card", "p_true_blank", 2),
