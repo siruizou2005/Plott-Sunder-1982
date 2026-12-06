@@ -50,6 +50,8 @@ Programs:
 | Table D4: price position D and closeness A | `tab:app-human-closeness` | `results/tables/appendix_human_closeness.tex` | Stage 2 (`human_appendix_d`) | `results/analysis/human_closeness.csv` |
 | Table D5: distances from the no-information price | `tab:app-human-noinfo-distance` | `results/tables/appendix_human_noinfo_distance.tex` | Stage 2 (`human_appendix_d`) | `results/analysis/human_noinfo_distance.csv` |
 | Table D6: familiar states | `tab:app-human-familiar` | `results/tables/appendix_human_familiar.tex` | Stage 2 (`human_appendix_d`) | `results/human/established.csv`; opening window in `results/analysis/human_opening_window.csv` |
+| Table E1: the human and LLM sessions of the pilot | `tab:app-pilot-sessions` | typed in the manuscript | none | session settings in `data/pilot/raw/llm*_events.jsonl.gz` (`session_start`); the preregistration |
+| Prompts E1–E2 and the interview questions in Appendix E | `app:pilot-prompts`, `app:pilot-human` | quoted in the manuscript (Chinese originals in the Chinese version) | none | `data/pilot/raw/llm1_events.jsonl.gz` (`model_turn`: `system`, `user`, `completion`); `data/pilot/raw/human_interview.jsonl.gz` |
 
 ## Numbers cited in the text
 
@@ -77,6 +79,8 @@ Programs:
 | Section 6.3 | X years: Type I (RE holders) 11.5 and Type II insiders (PI holders) 9.0 of 24 certificates for humans; LLM PI holders 16.8 and 16.0; Y years about 16 with Type I in all three sessions | `results/analysis/pilot_summary.csv` (`re_holders`, `pi_holders`) |
 | Section 6.3 | Blank-card probability of the true state: humans 0.74 (X) and 0.42 (Y); LLM 0.64 and 0.65 (X), 0.41 (Y) | `results/analysis/pilot_summary.csv` (`p_true_blank`) |
 | Section 6.3 | Interviews: all eight Type II and III traders with an X card cap their buying limit at their own dividend; no Type I trader with a blank card would pay 560, highest limit 500; scenario medians 66, 90, and 15 percent | `results/analysis/pilot_interview.csv` |
+| Appendix E.2 | Calls per session: 504 turns; 4,094 and 4,295 quote answers; 474 and 554 trade notes; 168 year-end notes | `data/pilot/sessions.csv` (`turn_calls`, `quote_calls`, `trade_note_calls`, `year_note_calls`) |
+| Appendix E.4 | Refused actions: 72 (human), 0 and 1 (LLM); no failed model calls | `data/pilot/sessions.csv` (`refused_actions`, `api_failures`) |
 | Section 6.3 | SD of D over the nine insider years 0.27, 0.19, 0.28; LLM1 minus LLM2 −0.02 on average (SD 0.19) | `results/analysis/pilot_variance.csv` |
 | Appendix C | Variants, trade-level p-values, opening and closing versions | `results/analysis/noinfo_variants.csv`, `noinfo_trade_level.csv` |
 | Appendix D.4 | Opening gap 0.79 in D and 0.29 in A | `results/analysis/human_closeness.csv` |
